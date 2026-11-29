@@ -72,7 +72,9 @@ Sent::contacts()->create()->phone('+61412345678')->defaultChannel('sms')->save()
 Sent::contacts()->update('contact_id')->defaultChannel('whatsapp')->save();
 Sent::contacts()->update('contact_id')->optOut(true)->save();
 
-// delete (invalidates cache)
+// delete (invalidates cache). Deprecated: Sent.dm prefers opting the contact out, which stops
+// every send and keeps the record of who they were and that they asked. Delete discards the
+// consent history with the contact.
 Sent::contacts()->delete('contact_id');
 
 // message summary (cached): count, first/last message timestamps, channels used
