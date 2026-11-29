@@ -24,6 +24,8 @@ class Compliance extends Resource
 {
     public function requirements(string $country, string $type, string $channel = 'sms'): APIResponseOfComplianceRequirements
     {
+        // The replacement endpoint has no typed SDK call yet.
+        // @phpstan-ignore method.deprecated
         return $this->client->compliance->retrieveRequirements(
             channel: $channel,
             country: $country,

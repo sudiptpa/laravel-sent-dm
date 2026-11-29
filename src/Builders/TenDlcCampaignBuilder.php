@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Sujip\SentDm\Builders;
 
-use SentDm\Channels\SMS\APIResponseOfSMSMarket;
+use SentDm\Channels\Markets\APIResponseOfChannelMarket;
 use SentDm\Channels\SMS\TenDlc\TenDlcCampaignUseCase;
 use Sujip\SentDm\Concerns\HasIdempotencyKey;
 use Sujip\SentDm\Concerns\HasSandbox;
@@ -147,7 +147,7 @@ class TenDlcCampaignBuilder
         return $clone;
     }
 
-    public function save(): APIResponseOfSMSMarket
+    public function save(): APIResponseOfChannelMarket
     {
         $data = array_filter([
             'description' => $this->description,

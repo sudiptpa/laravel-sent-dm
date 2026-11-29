@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Sujip\SentDm\Builders;
 
 use InvalidArgumentException;
-use SentDm\Channels\SMS\APIResponseOfSMSMarket;
+use SentDm\Channels\Markets\APIResponseOfChannelMarket;
 use SentDm\Channels\SMS\MarketCompliance;
 use SentDm\Channels\SMS\SMSNumberRequest;
 use SentDm\Core\FileParam;
@@ -138,7 +138,7 @@ class SmsMarketBuilder
         return $clone;
     }
 
-    public function save(): APIResponseOfSMSMarket
+    public function save(): APIResponseOfChannelMarket
     {
         if ($this->mode === 'update') {
             return $this->saveUpdate();
@@ -147,7 +147,7 @@ class SmsMarketBuilder
         return $this->saveCreate();
     }
 
-    private function saveCreate(): APIResponseOfSMSMarket
+    private function saveCreate(): APIResponseOfChannelMarket
     {
         if ($this->country === null) {
             throw new InvalidArgumentException('A country is required to add an SMS market. Call country() before save().');
@@ -178,7 +178,7 @@ class SmsMarketBuilder
         return $this->resource->addSmsMarket($data, $this->idempotencyKey);
     }
 
-    private function saveUpdate(): APIResponseOfSMSMarket
+    private function saveUpdate(): APIResponseOfChannelMarket
     {
         if ($this->country !== null || $this->numberType !== null) {
             throw new InvalidArgumentException('country() and numberType() are not supported on update(). The market is identified by the country/type given to updateSmsMarketBuilder(); use addSmsMarket() to add a different one.');

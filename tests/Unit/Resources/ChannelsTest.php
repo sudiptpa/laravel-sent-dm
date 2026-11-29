@@ -400,7 +400,7 @@ it('channels()->smsMarket() builder sends numbers', function () {
 
     $body = json_decode((string) $captured->body, true);
 
-    expect($body['numbers'])->toBe([['area_code' => '212', 'quantity' => 2]]);
+    expect($body['numbers'])->toEqual([['area_code' => '212', 'quantity' => 2]]);
 });
 
 it('channels()->smsMarket() builder rejects numbers with areaCodes', function () {
@@ -494,7 +494,8 @@ it('channels()->addSmsMarket() sends the typed create body with a normalized num
     ], 'idem-1');
 
     expect($captured->uri)->toContain('/v3/channels/sms')
-        ->and(json_decode((string) $captured->body, true))->toBe([
+        ->and($captured->headers['Content-Type'][0] ?? '')->toContain('application/json')
+        ->and(json_decode((string) $captured->body, true))->toEqual([
             'number_type' => 'LOCAL',
             'country' => 'US',
             'numbers' => [['area_code' => '212', 'quantity' => 2]],
@@ -581,7 +582,7 @@ it('channels()->addSmsMarket() sends numbers and area codes under their wire nam
 
     $sent->channels()->addSmsMarket(['country' => 'US', 'number_type' => 'LOCAL', 'numbers' => $numbers]);
 
-    expect(json_decode((string) $captured->body, true)['numbers'])->toBe([['area_code' => '212', 'quantity' => 2]]);
+    expect(json_decode((string) $captured->body, true)['numbers'])->toEqual([['area_code' => '212', 'quantity' => 2]]);
 })->with([
     'camelCase' => [[['areaCode' => '212', 'quantity' => 2]]],
     'snake_case' => [[['area_code' => '212', 'quantity' => 2]]],

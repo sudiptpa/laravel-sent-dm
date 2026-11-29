@@ -9,31 +9,60 @@ $market = [
     'numbers' => [['sender_value' => '+14155550123', 'area_code' => '415', 'campaign_id' => 'camp-1', 'status' => 'ACTIVE']],
 ];
 
-it('channels()->tenDlcCompliance() reads the market compliance', function () {
-    [$captured, $sent] = capturedSentHeaders(['campaigns' => [['id' => 'camp-1', 'inherit' => false]]]);
+$campaign = [
+    'description' => 'Order updates',
+    'help_keywords' => 'HELP',
+    'help_message' => 'Reply STOP to end',
+    'message_flow' => 'Checkbox at checkout',
+    'opt_in_keywords' => 'START',
+    'opt_in_message' => 'You are subscribed',
+    'opt_out_keywords' => 'STOP',
+    'opt_out_message' => 'You are unsubscribed',
+    'privacy_policy_link' => 'https://example.com/privacy',
+    'terms_and_conditions_link' => 'https://example.com/terms',
+    'use_cases' => [['useCase' => 'ACCOUNT_NOTIFICATION', 'sampleMessages' => ['Your order shipped']]],
+    'volume' => '1000',
+];
+
+it('channels()->tenDlcCompliance() reads the US 10DLC market', function () use ($market) {
+    [$captured, $sent] = capturedSentHeaders($market + ['compliance' => ['campaigns' => [['id' => 'camp-1', 'inherit' => false]]]]);
 
     $result = $sent->channels()->tenDlcCompliance();
 
     expect($captured->method)->toBe('GET')
-        ->and($captured->uri)->toEndWith('/v3/channels/sms/compliances/US/TEN_DLC')
-        ->and($result->data->campaigns)->toBe([['id' => 'camp-1', 'inherit' => false]]);
+        ->and($captured->uri)->toEndWith('/v3/channels/sms/US/TEN_DLC')
+        ->and($result->data->numbers[0]->campaignID)->toBe('camp-1')
+        ->and($result->data->compliance->campaigns[0]['id'])->toBe('camp-1');
 });
 
-it('channels()->addTenDlcCampaign() posts the campaign fields with a key', function () use ($market) {
+it('channels()->tenDlcCampaigns() lists the campaigns', function () {
+    [$captured, $sent] = capturedSentHeaders(['campaigns' => []]);
+
+    $sent->channels()->tenDlcCampaigns();
+
+    expect($captured->method)->toBe('GET')
+        ->and($captured->uri)->toEndWith('/v3/channels/sms/US/TEN_DLC/campaigns');
+});
+
+it('channels()->smsMarketNumbers() reads the numbers of one campaign', function () {
+    [$captured, $sent] = capturedSentHeaders(['numbers' => []]);
+
+    $sent->channels()->smsMarketNumbers('US', 'TEN_DLC', 'camp-1');
+
+    expect($captured->method)->toBe('GET')
+        ->and($captured->uri)->toContain('/v3/channels/sms/US/TEN_DLC/numbers')
+        ->and($captured->uri)->toContain('campaign_id=camp-1');
+});
+
+it('channels()->addTenDlcCampaign() posts the campaign fields with a key', function () use ($market, $campaign) {
     [$captured, $sent] = capturedSentHeaders($market);
 
-    $result = $sent->channels()->addTenDlcCampaign([
-        'description' => 'Order updates',
-        'help_keywords' => 'HELP',
-        'use_cases' => [['useCase' => 'ACCOUNT_NOTIFICATION', 'sampleMessages' => ['Your order shipped']]],
-        'volume' => '1000',
-        'sandbox' => true,
-    ]);
+    $result = $sent->channels()->addTenDlcCampaign($campaign + ['sandbox' => true]);
 
     $body = json_decode((string) $captured->body, true);
 
     expect($captured->method)->toBe('POST')
-        ->and($captured->uri)->toEndWith('/v3/channels/sms/compliances/US/TEN_DLC/campaigns')
+        ->and($captured->uri)->toEndWith('/v3/channels/sms/US/TEN_DLC/campaigns')
         ->and($captured->headers['Idempotency-Key'][0] ?? '')->not->toBe('')
         ->and($body['description'])->toBe('Order updates')
         ->and($body['help_keywords'])->toBe('HELP')
@@ -43,13 +72,25 @@ it('channels()->addTenDlcCampaign() posts the campaign fields with a key', funct
         ->and($result->data->numbers[0]->campaignID)->toBe('camp-1');
 });
 
-it('channels()->addTenDlcCampaign() uses the key it is given', function () use ($market) {
+it('channels()->addTenDlcCampaign() uses the key it is given', function () use ($market, $campaign) {
     [$captured, $sent] = capturedSentHeaders($market);
 
-    $sent->channels()->addTenDlcCampaign(['description' => 'Order updates'], 'key-1');
+    $sent->channels()->addTenDlcCampaign($campaign, 'key-1');
 
     expect($captured->headers['Idempotency-Key'][0] ?? null)->toBe('key-1');
 });
+
+it('channels()->addTenDlcCampaign() names the fields that are missing', function () {
+    sentApi()->channels()->addTenDlcCampaign(['description' => 'Order updates']);
+})->throws(InvalidArgumentException::class, 'Missing field(s) for addTenDlcCampaign(): help_keywords, help_message');
+
+it('channels()->addTenDlcCampaign() treats an empty string and an empty list as missing', function () use ($campaign) {
+    sentApi()->channels()->addTenDlcCampaign(['help_message' => ' ', 'use_cases' => []] + $campaign);
+})->throws(InvalidArgumentException::class, 'Missing field(s) for addTenDlcCampaign(): help_message, use_cases.');
+
+it('channels()->smsMarketNumbers() refuses an empty campaign id', function () {
+    sentApi()->channels()->smsMarketNumbers('US', 'TEN_DLC', ' ');
+})->throws(InvalidArgumentException::class, 'The campaign id cannot be empty.');
 
 it('channels()->addTenDlcCampaign() refuses an unknown key', function () {
     sentApi()->channels()->addTenDlcCampaign(['name' => 'x']);
@@ -63,7 +104,7 @@ it('channels()->updateTenDlcCampaign() patches one campaign', function () use ($
     $body = json_decode((string) $captured->body, true);
 
     expect($captured->method)->toBe('PATCH')
-        ->and($captured->uri)->toEndWith('/v3/channels/sms/compliances/US/TEN_DLC/campaigns/camp-1')
+        ->and($captured->uri)->toEndWith('/v3/channels/sms/US/TEN_DLC/campaigns/camp-1')
         ->and($body)->toBe(['message_flow' => 'Checkbox at checkout, unchecked by default']);
 });
 
@@ -79,7 +120,7 @@ it('channels()->addTenDlcNumbers() adds numbers to a campaign', function () use 
     $body = json_decode((string) $captured->body, true);
 
     expect($captured->method)->toBe('POST')
-        ->and($captured->uri)->toEndWith('/v3/channels/sms/numbers/US/TEN_DLC')
+        ->and($captured->uri)->toEndWith('/v3/channels/sms/US/TEN_DLC/numbers')
         ->and($captured->headers['Idempotency-Key'][0] ?? '')->not->toBe('')
         ->and($body['campaign_id'])->toBe('camp-1')
         ->and($body['numbers'])->toBe([['area_code' => '415', 'quantity' => 2]])
@@ -102,7 +143,12 @@ it('channels()->tenDlcCampaign() builder sends the fields it was given', functio
     expect($builder)->toBeInstanceOf(TenDlcCampaignBuilder::class)
         ->and($withDescription)->not->toBe($builder);
 
-    $withDescription->volume('500')->idempotencyKey('key-2')->sandbox(false)->save();
+    $withDescription
+        ->helpKeywords('HELP')->helpMessage('hm')->messageFlow('mf')
+        ->optInKeywords('START')->optInMessage('om')->optOutKeywords('STOP')->optOutMessage('xm')
+        ->privacyPolicyLink('https://example.com/p')->termsAndConditionsLink('https://example.com/t')
+        ->useCases([['useCase' => 'MARKETING', 'sampleMessages' => ['Sale']]])
+        ->volume('500')->idempotencyKey('key-2')->sandbox(false)->save();
 
     $body = json_decode((string) $captured->body, true);
 
@@ -145,11 +191,11 @@ it('the campaign builder sets every text field and the use cases', function () u
 
 it('the campaign calls refuse an empty body', function () {
     expect(fn () => sentApi()->channels()->addTenDlcCampaign(['sandbox' => true]))
-        ->toThrow(InvalidArgumentException::class, 'Set at least one campaign field for addTenDlcCampaign().')
+        ->toThrow(InvalidArgumentException::class, 'Missing field(s) for addTenDlcCampaign(): description,')
         ->and(fn () => sentApi()->channels()->updateTenDlcCampaignBuilder('camp-1')->save())
         ->toThrow(InvalidArgumentException::class, 'Set at least one campaign field for updateTenDlcCampaign().')
         ->and(fn () => sentApi()->channels()->tenDlcCampaign()->save())
-        ->toThrow(InvalidArgumentException::class, 'Set at least one campaign field for addTenDlcCampaign().');
+        ->toThrow(InvalidArgumentException::class, 'Missing field(s) for addTenDlcCampaign(): description,');
 });
 
 it('the update builder refuses an empty campaign id', function () {
