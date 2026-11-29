@@ -25,6 +25,8 @@ class Webhooks extends Resource
 
     private ?bool $isActive = null;
 
+    private ?string $agentId = null;
+
     public function search(string $search): static
     {
         $clone = clone $this;
@@ -41,6 +43,15 @@ class Webhooks extends Resource
         return $clone;
     }
 
+    /** Only the webhooks of one agent. */
+    public function agent(string $agentId): static
+    {
+        $clone = clone $this;
+        $clone->agentId = $this->requireId($agentId, 'agent id');
+
+        return $clone;
+    }
+
     /** @return WebhooksPage<WebhookResponse> */
     public function get(): WebhooksPage
     {
@@ -49,6 +60,7 @@ class Webhooks extends Resource
             pageSize: $this->pageSize,
             search: $this->search,
             isActive: $this->isActive,
+            agentID: $this->agentId,
             xProfileID: $this->orgProfileId,
         );
     }

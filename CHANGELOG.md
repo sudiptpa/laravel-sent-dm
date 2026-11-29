@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `MessageCharged` event for the `message.charged` webhook, with `segments()`, `currency()` and `chargeId()` on the payload.
 - `agentTemplate()` on the sender profile builder.
 - `templateSlug()` on `SentMessage` and `Sent::bulk()` sends a template by its slug, and `Sent::assertSentWithTemplateSlug()` asserts it in tests. A message log row for a send by slug records the slug as its template name.
+- `webhooks()->create()->agent($agentId)` creates a webhook for one of your Sent agents, and `webhooks()->agent($agentId)->get()` lists the webhooks of one agent. An agent webhook cannot be inheritable, so `agent()` with `isInheritable()` throws `InvalidArgumentException`, and `agent()` throws on `update()`.
 - `channels()->tenDlcCampaigns()` lists the campaigns of the US 10DLC market, and `channels()->smsMarketNumbers($country, $type, $campaignId = null)` lists the numbers of a market.
 
 ### Changed

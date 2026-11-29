@@ -215,6 +215,18 @@ Sent::webhooks()->create()
 
 // Every webhook is version 2. Retries run on a fixed schedule and the delivery
 // timeout is fixed, so there is nothing to set for either.
+// a webhook for one of your Sent agents receives only that agent's events and the messages it
+// sent or received. Set the agent when you create it: update() cannot change it, and an agent
+// webhook cannot be inheritable, so agent() with isInheritable() throws.
+Sent::webhooks()->create()
+    ->name('Agent events')
+    ->url('https://yourapp.com/sent/webhook')
+    ->events(['agent'])
+    ->agent('agent_id')
+    ->save();
+
+// list the webhooks of one agent
+Sent::webhooks()->agent('agent_id')->get();
 
 // update
 // The live API wants the full payload here too, not just the field being changed.

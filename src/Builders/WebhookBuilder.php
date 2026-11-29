@@ -27,6 +27,8 @@ class WebhookBuilder
 
     private ?bool $isInheritable = null;
 
+    private ?string $agentId = null;
+
     public function __construct(
         private readonly Client $client,
         private readonly ?string $id = null,
@@ -101,6 +103,22 @@ class WebhookBuilder
         return $clone;
     }
 
+    /**
+     * Delivers only that agent's events, and the messages it sent or received. Create only, an
+     * agent webhook cannot be inheritable, and only the account the agent runs on can set it.
+     */
+    public function agent(string $agentId): static
+    {
+        if (trim($agentId) === '') {
+            throw new InvalidArgumentException('The agent id cannot be empty.');
+        }
+
+        $clone = clone $this;
+        $clone->agentId = $agentId;
+
+        return $clone;
+    }
+
     public function save(): APIResponseWebhook
     {
         if ($this->name === null) {
@@ -113,6 +131,14 @@ class WebhookBuilder
 
         if ($this->events === []) {
             throw new InvalidArgumentException('At least one event category is required. Call events() before save().');
+        }
+
+        if ($this->agentId !== null && $this->id !== null) {
+            throw new InvalidArgumentException('agent() is not supported on update(). The agent is set when the webhook is created.');
+        }
+
+        if ($this->agentId !== null && $this->isInheritable === true) {
+            throw new InvalidArgumentException('A webhook for an agent cannot be inheritable. Remove agent() or isInheritable().');
         }
 
         $sandbox = Sandbox::resolve($this->sandbox, $this->sandboxDefault);
@@ -137,6 +163,7 @@ class WebhookBuilder
             eventTypes: $this->events,
             eventFilters: $this->eventFilters,
             isInheritable: $this->isInheritable,
+            agentID: $this->agentId,
             sandbox: $sandbox,
             idempotencyKey: $this->idempotencyKey,
             xProfileID: $this->profileId,
