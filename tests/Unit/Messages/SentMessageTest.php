@@ -217,6 +217,31 @@ it('survives serialize/unserialize round-trip without manager', function () {
         ->and($restored->getIdempotencyKey())->toBe('idem-1');
 });
 
+it('templateSlug() sets the slug, clears a name and an id, and does not change the original', function () {
+    $base = SentMessage::create()->template('otp', 'tpl-1');
+    $bySlug = $base->templateSlug('auto_reply_help');
+
+    expect($bySlug)->not->toBe($base)
+        ->and($bySlug->getTemplateSlug())->toBe('auto_reply_help')
+        ->and($bySlug->getTemplateName())->toBeNull()
+        ->and($bySlug->getTemplateId())->toBeNull()
+        ->and($base->getTemplateSlug())->toBeNull()
+        ->and($base->getTemplateName())->toBe('otp');
+});
+
+it('template() clears a slug set before it', function () {
+    $message = SentMessage::create()->templateSlug('auto_reply_help')->template('otp');
+
+    expect($message->getTemplateSlug())->toBeNull()
+        ->and($message->getTemplateName())->toBe('otp');
+});
+
+it('keeps the template slug through serialize and unserialize', function () {
+    $restored = unserialize(serialize(SentMessage::create()->to('+61412345678')->templateSlug('auto_reply_help')));
+
+    expect($restored->getTemplateSlug())->toBe('auto_reply_help');
+});
+
 it('__unserialize falls back to empty/null for a payload queued before these fields existed', function () {
     $data = [
         'recipient' => '+61412345678',
@@ -237,6 +262,7 @@ it('__unserialize falls back to empty/null for a payload queued before these fie
     $method->invoke($message, $data);
 
     expect($message->getMediaUrls())->toBe([])
+        ->and($message->getTemplateSlug())->toBeNull()
         ->and($message->getScheduledAt())->toBeNull()
         ->and($message->getSubject())->toBeNull()
         ->and($message->getTenant())->toBeNull()

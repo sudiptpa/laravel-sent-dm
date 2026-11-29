@@ -20,7 +20,7 @@ class LogSentMessage
 
         $sharedAttributes = [
             'connection' => $event->connectionName ?? 'default',
-            'template_name' => $event->message->getTemplateName(),
+            'template_name' => $event->message->getTemplateName() ?? $event->message->getTemplateSlug(),
             'idempotency_key' => $event->message->getIdempotencyKey(),
             'loggable_type' => $event->message->getLoggableType(),
             'loggable_id' => $event->message->getLoggableId(),
