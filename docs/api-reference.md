@@ -565,7 +565,7 @@ message again returns the same response, and a cancelled message cannot be resen
 cancellation fires the `message.cancelled` webhook once, which the package dispatches as
 `MessageCancelled`.
 
-`resend()` returns the same response shape as a new send. In live mode, Sent.dm treats a resend as another send, so use `sandbox: true` when testing it.
+`resend()` returns the same response shape as a new send. A resend is a new message: its id is in `$resent->data->recipients[0]->messageID`, with its own status, attempts and charge, and the message you resent is left as it was. In live mode it is billed, so use `sandbox: true` when testing it.
 
 `activities()` returns the official SDK response, which includes `scheduledAt`, `reasonCode`, and `reason`.
 
