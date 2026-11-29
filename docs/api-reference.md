@@ -270,6 +270,7 @@ $created = Sent::senderProfiles()->create()
     ->channels(['sms' => ['country' => 'US', 'number_type' => 'TEN_DLC']])
     ->compliance(['brand' => ['legal_name' => 'Acme Inc']])
     ->agentTemplate('template_id') // optional, needs agents enabled
+    ->compliance(['brand' => ['inherit' => true], 'campaign' => ['inherit' => true]])
     ->attach('business_registration', FileParam::fromResource(fopen('/path/to/doc.pdf', 'r'), 'doc.pdf', 'application/pdf'))
     ->save();
 
@@ -285,6 +286,13 @@ Sent::senderProfiles()->update('profile_id')
 // delete
 Sent::senderProfiles()->delete('profile_id');
 ```
+
+`compliance()` either runs on your organization's identity (`'inherit' => true`) or carries the
+profile's own `brand` and `campaign`. An own brand needs every field the market asks for, including
+`website`, and each value has to meet its limits, for example a `business_name` of at least 3
+characters. `Sent::compliance()->requirements('US', 'TEN_DLC')` lists the fields and limits. When a value
+is refused, the SDK throws a `SentDm\Core\Exceptions\BadRequestException` whose message includes the
+reason for each field, for example `'business_name' must be at least 3 characters.`
 
 ## Channels
 
