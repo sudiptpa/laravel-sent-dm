@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `channels()->tenDlcCampaigns()` lists the campaigns of the US 10DLC market, and `channels()->smsMarketNumbers($country, $type, $campaignId = null)` lists the numbers of a market.
+
+### Changed
+
+- Updated the official `sentdm/sent-dm-php` dependency to `^0.50`.
+- `smsMarkets()`, `findSmsMarket()`, `updateSmsMarket()`, `addSmsMarket()`, `tenDlcCompliance()` and the campaign and number calls now return the SDK's `ChannelMarket` response types. Update any type hints. See UPGRADE.md.
+- `tenDlcCompliance()` returns the US 10DLC market. The compliance, with its campaigns, is under `->data->compliance`.
+- `addTenDlcCampaign()` and `tenDlcCampaign()->save()` throw `InvalidArgumentException` naming each field that is missing, because the API needs all twelve. Updating a campaign still takes any of them.
+
 ## [3.0.0] - 2026-11-15
 
 ### Added

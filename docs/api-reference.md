@@ -48,7 +48,7 @@ while ($page !== null) {
 }
 ```
 
-Needs `sentdm/sent-dm-php` `0.45` or later, which this package's `^0.49` requirement covers. Earlier SDK
+Needs `sentdm/sent-dm-php` `0.45` or later, which this package's `^0.50` requirement covers. Earlier SDK
 versions never hydrated `hasMore`, so `hasNextPage()` always returned `false` and reading any
 of the fields above threw. Fixed upstream, not something this package worked around.
 
@@ -328,12 +328,25 @@ Sent::channels()->updateSmsMarketBuilder('US', 'TEN_DLC')
     ->compliance(['brand' => ['legal_name' => 'Acme Inc']])
     ->save();
 
-// US 10DLC campaigns. Add and update calls take `sandbox`; tenDlcCompliance() is a read.
-$compliance = Sent::channels()->tenDlcCompliance();
-$compliance->data->campaigns ?? []; // each campaign has an `id`
+// US 10DLC campaigns. Add and update calls take `sandbox`; the reads change nothing.
+$market = Sent::channels()->tenDlcCompliance(); // the US 10DLC market, same as findSmsMarket('US', 'TEN_DLC')
+$market->data->compliance->campaigns ?? []; // each campaign has an `id`
+Sent::channels()->tenDlcCampaigns(); // every campaign of the market
+Sent::channels()->smsMarketNumbers('US', 'TEN_DLC', 'campaign_id'); // numbers of one campaign, leave the id out for all
+// Adding a campaign needs all twelve fields: description, help_keywords, help_message, message_flow,
+// opt_in_keywords, opt_in_message, opt_out_keywords, opt_out_message, privacy_policy_link,
+// terms_and_conditions_link, use_cases and volume. Updating takes any of them.
 Sent::channels()->tenDlcCampaign()
     ->description('Order updates')
+    ->helpKeywords('HELP')
+    ->helpMessage('Reply STOP to opt out.')
     ->messageFlow('Customers tick an unchecked box at checkout. Consent is not a condition of purchase.')
+    ->optInKeywords('START')
+    ->optInMessage('You are subscribed to order updates.')
+    ->optOutKeywords('STOP')
+    ->optOutMessage('You are unsubscribed.')
+    ->privacyPolicyLink('https://acme.com/privacy')
+    ->termsAndConditionsLink('https://acme.com/terms')
     ->useCases([['useCase' => 'ACCOUNT_NOTIFICATION', 'sampleMessages' => ['Your order has shipped']]])
     ->volume('1000')
     ->save();

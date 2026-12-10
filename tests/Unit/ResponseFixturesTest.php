@@ -111,7 +111,6 @@ dataset('recorded responses', [
     'channels' => ['channels', fn (Sent $s) => $s->channels()->get(), []],
     'sms markets' => ['sms_markets', fn (Sent $s) => $s->channels()->smsMarkets(), []],
     'sms market' => ['sms_market', fn (Sent $s) => $s->channels()->findSmsMarket('US', 'TEN_DLC'), []],
-    '10DLC compliance' => ['tendlc_compliance', fn (Sent $s) => $s->channels()->tenDlcCompliance(), []],
     'compliance requirements' => ['compliance_requirements', fn (Sent $s) => $s->compliance()->requirements('US', 'TEN_DLC'), []],
     'webhooks' => ['webhooks', fn (Sent $s) => $s->webhooks()->get(), $listGaps],
     'webhook event types' => ['webhook_event_types', fn (Sent $s) => $s->webhooks()->listEventTypes(), []],

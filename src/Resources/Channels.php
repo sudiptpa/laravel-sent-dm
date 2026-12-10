@@ -7,16 +7,18 @@ namespace Sujip\SentDm\Resources;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use SentDm\Channels\APIResponseOfChannelsState;
+use SentDm\Channels\Markets\APIResponseOfChannelMarket;
+use SentDm\Channels\Markets\APIResponseOfListOfChannelMarket;
+use SentDm\Channels\Markets\APIResponseOfMarketNumbers;
+use SentDm\Channels\Markets\MarketUpdateParams;
 use SentDm\Channels\Rcs\APIResponseOfRcsAgent;
 use SentDm\Channels\Rcs\RcCreateParams\AgentUseCase;
-use SentDm\Channels\SMS\APIResponseOfListOfSMSMarket;
-use SentDm\Channels\SMS\APIResponseOfSMSMarket;
 use SentDm\Channels\SMS\MarketCompliance;
+use SentDm\Channels\SMS\SMSCreateParams;
 use SentDm\Channels\SMS\SMSCreateParams\NumberType;
 use SentDm\Channels\SMS\SMSNumberRequest;
-use SentDm\Channels\SMS\SMSUpdateParams;
-use SentDm\Channels\SMS\TenDlc\APIResponseOfSuppliedCompliance;
 use SentDm\Channels\SMS\TenDlc\TenDlcCampaignUseCase;
+use SentDm\Channels\SMS\TenDlc\TenDlcListCampaignsResponse;
 use SentDm\Channels\Whatsapp\APIResponseOfWhatsappChannel;
 use SentDm\Core\Conversion;
 use SentDm\Core\FileParam;
@@ -46,6 +48,21 @@ use Sujip\SentDm\Support\Sandbox;
  *   terms_and_conditions_link?: string|null,
  *   use_cases?: list<TenDlcCampaignUseCase|TenDlcCampaignUseCaseShape>|null,
  *   volume?: string|null,
+ *   sandbox?: bool|null,
+ * }
+ * @phpstan-type NewTenDlcCampaignShape = array{
+ *   description: string,
+ *   help_keywords: string,
+ *   help_message: string,
+ *   message_flow: string,
+ *   opt_in_keywords: string,
+ *   opt_in_message: string,
+ *   opt_out_keywords: string,
+ *   opt_out_message: string,
+ *   privacy_policy_link: string,
+ *   terms_and_conditions_link: string,
+ *   use_cases: list<TenDlcCampaignUseCase|TenDlcCampaignUseCaseShape>,
+ *   volume: string,
  *   sandbox?: bool|null,
  * }
  * @phpstan-type RcsAddressShape = array{
@@ -98,6 +115,12 @@ class Channels extends Resource
         'use_cases', 'volume', 'sandbox',
     ];
 
+    private const TEN_DLC_CAMPAIGN_REQUIRED = [
+        'description', 'help_keywords', 'help_message', 'message_flow', 'opt_in_keywords', 'opt_in_message',
+        'opt_out_keywords', 'opt_out_message', 'privacy_policy_link', 'terms_and_conditions_link',
+        'use_cases', 'volume',
+    ];
+
     /**
      * An explicit `sandbox` in `$data`, even `false`, wins over the global default.
      *
@@ -134,14 +157,14 @@ class Channels extends Resource
         return $this->client->channels->list(xProfileID: $this->orgProfileId);
     }
 
-    public function smsMarkets(): APIResponseOfListOfSMSMarket
+    public function smsMarkets(): APIResponseOfListOfChannelMarket
     {
-        return $this->client->channels->sms->list(xProfileID: $this->orgProfileId);
+        return $this->client->channels->markets->list(channel: 'sms', xProfileID: $this->orgProfileId);
     }
 
-    public function findSmsMarket(string $country, string $type): APIResponseOfSMSMarket
+    public function findSmsMarket(string $country, string $type): APIResponseOfChannelMarket
     {
-        return $this->client->channels->sms->retrieve(type: $this->requireId($type, 'market type'), country: $this->requireId($country, 'country'), xProfileID: $this->orgProfileId);
+        return $this->client->channels->markets->retrieve(type: $this->requireId($type, 'market type'), channel: 'sms', country: $this->requireId($country, 'country'), xProfileID: $this->orgProfileId);
     }
 
     /**
@@ -150,7 +173,7 @@ class Channels extends Resource
      *
      * @param  array<string, mixed>  $data  An `AddSmsMarketShape`, plus `FileParam` values for documents.
      */
-    public function addSmsMarket(array $data, ?string $idempotencyKey = null): APIResponseOfSMSMarket
+    public function addSmsMarket(array $data, ?string $idempotencyKey = null): APIResponseOfChannelMarket
     {
         $this->rejectUnknownKeys('addSmsMarket', $data, ['country', 'number_type', 'sender_value', 'area_codes', 'numbers', 'compliance', 'sandbox'], allowFiles: true);
 
@@ -161,15 +184,33 @@ class Channels extends Resource
         }
 
         /** @var AddSmsMarketShape $data */
-        return $this->client->channels->sms->create(
+        $params = SMSCreateParams::with(
             numberType: $this->smsNumberType($data),
             areaCodes: $data['area_codes'] ?? null,
             compliance: $data['compliance'] ?? null,
-            country: $data['country'] ?? null,
             numbers: $data['numbers'] ?? null,
             sandbox: $this->resolvedSandbox($data),
             senderValue: $data['sender_value'] ?? null,
-            idempotencyKey: $idempotencyKey,
+        );
+
+        /** @var array<string, mixed> $body */
+        $body = Conversion::dump(SMSCreateParams::class, $params->toProperties());
+
+        if (($data['country'] ?? null) !== null) {
+            $body['country'] = $data['country'];
+        }
+
+        return $this->rawModel(APIResponseOfChannelMarket::class, 'post', 'v3/channels/sms', body: $body, headers: $this->idempotencyHeader($idempotencyKey));
+    }
+
+    /** Every number held in one market. For US 10DLC, `$campaignId` keeps one campaign's numbers. */
+    public function smsMarketNumbers(string $country, string $type, ?string $campaignId = null): APIResponseOfMarketNumbers
+    {
+        return $this->client->channels->markets->listNumbers(
+            type: $this->requireId($type, 'market type'),
+            channel: 'sms',
+            country: $this->requireId($country, 'country'),
+            campaignID: $campaignId === null ? null : $this->requireId($campaignId, 'campaign id'),
             xProfileID: $this->orgProfileId,
         );
     }
@@ -225,7 +266,7 @@ class Channels extends Resource
     }
 
     /** @param  array<string, mixed>  $data */
-    private function addSmsMarketWithDocuments(array $data, ?string $idempotencyKey): APIResponseOfSMSMarket
+    private function addSmsMarketWithDocuments(array $data, ?string $idempotencyKey): APIResponseOfChannelMarket
     {
         if (($data['compliance'] ?? null) !== null) {
             throw new InvalidArgumentException('compliance is not supported together with a document upload on addSmsMarket().');
@@ -252,7 +293,7 @@ class Channels extends Resource
 
         $headers = ['Content-Type' => 'multipart/form-data'] + $this->idempotencyHeader($idempotencyKey);
 
-        return $this->rawModel(APIResponseOfSMSMarket::class, 'post', 'v3/channels/sms', body: $renamed, headers: $headers);
+        return $this->rawModel(APIResponseOfChannelMarket::class, 'post', 'v3/channels/sms', body: $renamed, headers: $headers);
     }
 
     /**
@@ -261,7 +302,7 @@ class Channels extends Resource
      *
      * @param  array{compliance?: MarketComplianceShape|null, sandbox?: bool|null}  $data
      */
-    public function updateSmsMarket(string $country, string $type, array $data, ?string $idempotencyKey = null): APIResponseOfSMSMarket
+    public function updateSmsMarket(string $country, string $type, array $data, ?string $idempotencyKey = null): APIResponseOfChannelMarket
     {
         $this->requireId($country, 'country');
         $this->requireId($type, 'market type');
@@ -271,8 +312,9 @@ class Channels extends Resource
             return $this->updateSmsMarketKeepingNulls($country, $type, $data, $idempotencyKey);
         }
 
-        return $this->client->channels->sms->update(
+        return $this->client->channels->markets->update(
             type: $type,
+            channel: 'sms',
             country: $country,
             compliance: $data['compliance'] ?? null,
             sandbox: $this->resolvedSandbox($data),
@@ -286,9 +328,9 @@ class Channels extends Resource
      *
      * @param  array{compliance?: MarketComplianceShape|null, sandbox?: bool|null}  $data
      */
-    private function updateSmsMarketKeepingNulls(string $country, string $type, array $data, ?string $idempotencyKey): APIResponseOfSMSMarket
+    private function updateSmsMarketKeepingNulls(string $country, string $type, array $data, ?string $idempotencyKey): APIResponseOfChannelMarket
     {
-        $params = new SMSUpdateParams;
+        $params = new MarketUpdateParams;
         $params['compliance'] = $data['compliance'] ?? null;
 
         $sandbox = $this->resolvedSandbox($data);
@@ -298,10 +340,10 @@ class Channels extends Resource
         }
 
         /** @var array<string, mixed> $body */
-        $body = Conversion::dump(SMSUpdateParams::class, $params->toProperties());
+        $body = Conversion::dump(MarketUpdateParams::class, $params->toProperties());
 
         return $this->rawModel(
-            APIResponseOfSMSMarket::class,
+            APIResponseOfChannelMarket::class,
             'patch',
             'v3/channels/sms/'.rawurlencode($country).'/'.rawurlencode($type),
             body: $body,
@@ -434,10 +476,16 @@ class Channels extends Resource
         );
     }
 
-    /** The US 10DLC market's compliance, with every campaign it registers. */
-    public function tenDlcCompliance(): APIResponseOfSuppliedCompliance
+    /** The US 10DLC market, with the compliance and every campaign it registers. */
+    public function tenDlcCompliance(): APIResponseOfChannelMarket
     {
-        return $this->client->channels->sms->tenDlc->retrieveCompliance(xProfileID: $this->orgProfileId);
+        return $this->findSmsMarket('US', 'TEN_DLC');
+    }
+
+    /** Every campaign of the US 10DLC market. */
+    public function tenDlcCampaigns(): TenDlcListCampaignsResponse
+    {
+        return $this->client->channels->sms->tenDlc->listCampaigns(xProfileID: $this->orgProfileId);
     }
 
     /**
@@ -448,26 +496,36 @@ class Channels extends Resource
      *
      * @param  TenDlcCampaignShape  $data
      */
-    public function addTenDlcCampaign(array $data, ?string $idempotencyKey = null): APIResponseOfSMSMarket
+    public function addTenDlcCampaign(array $data, ?string $idempotencyKey = null): APIResponseOfChannelMarket
     {
         $this->rejectUnknownKeys('addTenDlcCampaign', $data, self::TEN_DLC_CAMPAIGN_KEYS);
-        $this->requireCampaignFields('addTenDlcCampaign', $data);
+
+        $missing = array_values(array_filter(
+            self::TEN_DLC_CAMPAIGN_REQUIRED,
+            fn (string $key): bool => $this->isBlank($data[$key] ?? null),
+        ));
+
+        if ($missing !== []) {
+            throw new InvalidArgumentException('Missing field(s) for addTenDlcCampaign(): '.implode(', ', $missing).'.');
+        }
+
+        /** @var NewTenDlcCampaignShape $data */
 
         return $this->client->channels->sms->tenDlc->addCampaign(
+            description: $data['description'],
+            helpKeywords: $data['help_keywords'],
+            helpMessage: $data['help_message'],
+            messageFlow: $data['message_flow'],
+            optInKeywords: $data['opt_in_keywords'],
+            optInMessage: $data['opt_in_message'],
+            optOutKeywords: $data['opt_out_keywords'],
+            optOutMessage: $data['opt_out_message'],
+            privacyPolicyLink: $data['privacy_policy_link'],
+            termsAndConditionsLink: $data['terms_and_conditions_link'],
+            useCases: $data['use_cases'],
+            volume: $data['volume'],
             idempotencyKey: $idempotencyKey ?? (string) Str::uuid(),
-            description: $data['description'] ?? null,
-            helpKeywords: $data['help_keywords'] ?? null,
-            helpMessage: $data['help_message'] ?? null,
-            messageFlow: $data['message_flow'] ?? null,
-            optInKeywords: $data['opt_in_keywords'] ?? null,
-            optInMessage: $data['opt_in_message'] ?? null,
-            optOutKeywords: $data['opt_out_keywords'] ?? null,
-            optOutMessage: $data['opt_out_message'] ?? null,
-            privacyPolicyLink: $data['privacy_policy_link'] ?? null,
             sandbox: $this->resolvedSandbox($data),
-            termsAndConditionsLink: $data['terms_and_conditions_link'] ?? null,
-            useCases: $data['use_cases'] ?? null,
-            volume: $data['volume'] ?? null,
             xProfileID: $this->orgProfileId,
         );
     }
@@ -477,7 +535,7 @@ class Channels extends Resource
      *
      * @param  TenDlcCampaignShape  $data
      */
-    public function updateTenDlcCampaign(string $campaignId, array $data, ?string $idempotencyKey = null): APIResponseOfSMSMarket
+    public function updateTenDlcCampaign(string $campaignId, array $data, ?string $idempotencyKey = null): APIResponseOfChannelMarket
     {
         $this->requireId($campaignId, 'campaign id');
         $this->rejectUnknownKeys('updateTenDlcCampaign', $data, self::TEN_DLC_CAMPAIGN_KEYS);
@@ -509,7 +567,7 @@ class Channels extends Resource
      *
      * @param  list<SMSNumberRequestShape>  $numbers  One entry per area code, for example `['areaCode' => '415', 'quantity' => 2]`.
      */
-    public function addTenDlcNumbers(string $campaignId, array $numbers, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfSMSMarket
+    public function addTenDlcNumbers(string $campaignId, array $numbers, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfChannelMarket
     {
         $this->requireId($campaignId, 'campaign id');
 
@@ -523,13 +581,21 @@ class Channels extends Resource
             }
         }
 
-        return $this->client->channels->sms->tenDlc->addNumbers(
-            campaignID: $campaignId,
+        return $this->client->channels->markets->addNumbers(
+            type: 'TEN_DLC',
+            channel: 'sms',
+            country: 'US',
             numbers: $numbers,
             idempotencyKey: $idempotencyKey ?? (string) Str::uuid(),
+            campaignID: $campaignId,
             sandbox: $this->resolvedSandbox(['sandbox' => $sandbox]),
             xProfileID: $this->orgProfileId,
         );
+    }
+
+    private function isBlank(mixed $value): bool
+    {
+        return $value === null || $value === [] || (is_string($value) && trim($value) === '');
     }
 
     /** @param  array<string, mixed>  $data */

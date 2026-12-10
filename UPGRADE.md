@@ -1,5 +1,25 @@
 # Upgrade Guide
 
+## Upgrading from 3.0
+
+`sentdm/sent-dm-php` moves from 0.49 to 0.50. Arguments you pass in stay the same, except for the
+campaign fields in step 3.
+
+1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.50 with it.
+2. The SMS market calls return the SDK's `ChannelMarket` types now. Change type hints and
+   `instanceof` checks:
+
+   | Call | Before | Now |
+   | --- | --- | --- |
+   | `smsMarkets()` | `SentDm\Channels\SMS\APIResponseOfListOfSMSMarket` | `SentDm\Channels\Markets\APIResponseOfListOfChannelMarket` |
+   | `findSmsMarket()`, `addSmsMarket()`, `updateSmsMarket()`, the campaign calls, `addTenDlcNumbers()` | `SentDm\Channels\SMS\APIResponseOfSMSMarket` | `SentDm\Channels\Markets\APIResponseOfChannelMarket` |
+   | `tenDlcCompliance()` | `SentDm\Channels\SMS\TenDlc\APIResponseOfSuppliedCompliance` | `SentDm\Channels\Markets\APIResponseOfChannelMarket` |
+
+3. `tenDlcCompliance()` returns the whole US 10DLC market now. Read `->data->compliance->campaigns`
+   where you read `->data->campaigns`. `addTenDlcCampaign()` and `tenDlcCampaign()->save()` need all
+   twelve campaign fields, and throw `InvalidArgumentException` naming the ones you left out.
+4. Run your tests.
+
 ## Upgrading from 2.6
 
 This is a major release. `sentdm/sent-dm-php` moves from 0.46 to 0.49, and the package now returns
