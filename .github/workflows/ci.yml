@@ -38,7 +38,8 @@ jobs:
       - name: Install dependencies
         run: |
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
-          composer update --prefer-stable --prefer-dist --no-interaction
+          # Some Laravel advisories on Packagist have version ranges that match every release
+          composer update --prefer-stable --prefer-dist --no-interaction --no-security-blocking
 
       - run: composer lint
       - run: composer format -- --test
