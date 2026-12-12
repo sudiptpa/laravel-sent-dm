@@ -363,6 +363,11 @@ Sent::channels()->tenDlcCampaign()
     ->save();
 Sent::channels()->updateTenDlcCampaignBuilder('campaign_id')->volume('5000')->save();
 Sent::channels()->addTenDlcNumbers('campaign_id', [['areaCode' => '415', 'quantity' => 2]]);
+Sent::channels()->replaceTenDlcNumbers('campaign_id', [['areaCode' => '415', 'quantity' => 3]]);
+
+// Local number markets. Replacing never releases a number you already hold, so the list has to cover it.
+Sent::channels()->addLocalNumbers('US', [['areaCode' => '415']]);
+Sent::channels()->replaceLocalNumbers('US', [['areaCode' => '415', 'quantity' => 2]]);
 // Pass your own idempotency key as the last argument so a retry cannot file a second campaign or buy more numbers.
 
 // WhatsApp: connect one of your organization's shared WhatsApp accounts to a sender profile

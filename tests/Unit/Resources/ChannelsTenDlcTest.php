@@ -131,7 +131,7 @@ it('channels()->addTenDlcNumbers() needs a campaign id and at least one number',
     expect(fn () => sentApi()->channels()->addTenDlcNumbers('', [['quantity' => 1]]))
         ->toThrow(InvalidArgumentException::class, 'The campaign id cannot be empty.')
         ->and(fn () => sentApi()->channels()->addTenDlcNumbers('camp-1', []))
-        ->toThrow(InvalidArgumentException::class, 'Name at least one number to add.');
+        ->toThrow(InvalidArgumentException::class, 'Name at least one number.');
 });
 
 it('channels()->tenDlcCampaign() builder sends the fields it was given', function () use ($market) {
@@ -205,3 +205,43 @@ it('the update builder refuses an empty campaign id', function () {
 it('channels()->addTenDlcNumbers() refuses a quantity below 1', function () {
     sentApi()->channels()->addTenDlcNumbers('camp-1', [['areaCode' => '415', 'quantity' => 0]]);
 })->throws(InvalidArgumentException::class, 'quantity must be at least 1.');
+
+it('sends each number call to its own market', function (Closure $call, string $method, string $path, ?string $campaign) use ($market) {
+    [$captured, $sent] = capturedSentHeaders($market);
+
+    $call($sent->channels(), [['areaCode' => '415', 'quantity' => 2]]);
+
+    $body = json_decode((string) $captured->body, true);
+
+    expect($captured->method)->toBe($method)
+        ->and($captured->uri)->toEndWith($path)
+        ->and($body['numbers'])->toBe([['area_code' => '415', 'quantity' => 2]])
+        ->and($body['campaign_id'] ?? null)->toBe($campaign)
+        ->and($body['sandbox'])->toBeTrue()
+        ->and($captured->headers['Idempotency-Key'][0] ?? null)->toBe('key-1');
+})->with([
+    'replace 10DLC' => [fn ($channels, $numbers) => $channels->replaceTenDlcNumbers('camp-1', $numbers, true, 'key-1'), 'PATCH', '/v3/channels/sms/US/TEN_DLC/numbers', 'camp-1'],
+    'add local' => [fn ($channels, $numbers) => $channels->addLocalNumbers('US', $numbers, true, 'key-1'), 'POST', '/v3/channels/sms/US/LOCAL/numbers', null],
+    'replace local' => [fn ($channels, $numbers) => $channels->replaceLocalNumbers('US', $numbers, true, 'key-1'), 'PATCH', '/v3/channels/sms/US/LOCAL/numbers', null],
+]);
+
+it('makes an idempotency key only when adding numbers', function () use ($market) {
+    [$added, $sent] = capturedSentHeaders($market);
+    $sent->channels()->addLocalNumbers('US', [['quantity' => 1]]);
+
+    [$replaced, $other] = capturedSentHeaders($market);
+    $other->channels()->replaceLocalNumbers('US', [['quantity' => 1]]);
+
+    expect($added->headers['Idempotency-Key'][0] ?? '')->not->toBe('')
+        ->and($replaced->headers)->not->toHaveKey('Idempotency-Key');
+});
+
+it('refuses a number call that cannot work', function (Closure $call, string $message) {
+    expect(fn () => $call(sentApi()->channels()))->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'no campaign' => [fn ($channels) => $channels->replaceTenDlcNumbers(' ', [['quantity' => 1]]), 'campaign id cannot be empty'],
+    'no country to add to' => [fn ($channels) => $channels->addLocalNumbers(' ', [['quantity' => 1]]), 'country cannot be empty'],
+    'no country to replace' => [fn ($channels) => $channels->replaceLocalNumbers(' ', [['quantity' => 1]]), 'country cannot be empty'],
+    'no numbers' => [fn ($channels) => $channels->replaceLocalNumbers('US', []), 'Name at least one number.'],
+    'zero quantity' => [fn ($channels) => $channels->addLocalNumbers('US', [['quantity' => 0]]), 'quantity must be at least 1.'],
+]);
