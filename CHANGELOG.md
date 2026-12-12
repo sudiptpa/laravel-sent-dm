@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Removed
 
 - `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` on the webhook builder. Sent.dm retired version 1 webhooks and ignores all four. Remove them from your calls. See UPGRADE.md.
+- `isWelcomePlayground()` on `templates()`. The API accepts the filter and ignores it. Remove it from your calls.
 
 ### Added
 

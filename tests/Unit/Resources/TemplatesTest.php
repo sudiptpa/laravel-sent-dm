@@ -284,11 +284,3 @@ it('templates()->status()->get() filters by status', function () {
     $result = $filtered->get();
     expect($result)->not->toBeNull();
 });
-
-it('templates()->isWelcomePlayground()->get() filters by welcome playground flag', function () {
-    $base = sentApi(['templates' => []])->templates();
-    $filtered = $base->isWelcomePlayground(true);
-    expect($filtered)->not->toBe($base);
-    $result = $filtered->get();
-    expect($result)->not->toBeNull();
-});

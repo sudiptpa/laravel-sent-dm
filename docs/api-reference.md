@@ -96,9 +96,6 @@ Sent::templates()->category('MARKETING')->get();
 // filter by status (DRAFT, PENDING, APPROVED, REJECTED)
 Sent::templates()->status('APPROVED')->get();
 
-// filter by welcome playground flag
-Sent::templates()->isWelcomePlayground()->get();
-
 // read (cached)
 $template = Sent::templates()->find('template_id')->data;
 $template->status;          // DRAFT, PENDING, APPROVED, REJECTED

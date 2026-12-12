@@ -3,7 +3,7 @@
 ## Upgrading from 3.0
 
 `sentdm/sent-dm-php` moves from 0.49 to 0.51. Arguments you pass in stay the same, except for the
-campaign fields in step 3 and the webhook methods removed in step 4.
+campaign fields in step 3 and the methods removed in steps 4 and 6.
 
 1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.51 with it.
 2. The SMS market calls return the SDK's `ChannelMarket` types now. Change type hints and
@@ -20,7 +20,8 @@ campaign fields in step 3 and the webhook methods removed in step 4.
    twelve campaign fields, and throw `InvalidArgumentException` naming the ones you left out.
 4. Remove `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` from your webhook calls. They are gone, and calling one throws an "undefined method" error. The API already ignored them: every webhook is version 2. To reach your sender profiles, use `isInheritable()`.
 5. `message.charged` webhooks now fire `MessageCharged`. If you handled them through `UnknownWebhookEvent`, listen for `MessageCharged` instead. The same goes for `agent.*` webhooks, which fire `AgentStatus`, `AgentActivity` and `AgentDecision`.
-6. Run your tests.
+6. Remove `isWelcomePlayground()` from your template queries. It is gone, and it never narrowed the results since Sent.dm dropped the filter.
+7. Run your tests.
 
 ## Upgrading from 2.6
 
