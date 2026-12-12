@@ -201,8 +201,7 @@ Sent::profiles()->complete('profile_id', 'https://yourapp.com/hooks/profile-comp
 Sent::profiles()->delete('profile_id');
 ```
 
-`complete()` returns the SDK's `APIResponseOfProfileCompletionResult`, or `null` when the API
-answers 204.
+`complete()` returns the SDK's `APIResponseOfProfileCompletionResult`.
 
 ### Campaigns sub-resource
 

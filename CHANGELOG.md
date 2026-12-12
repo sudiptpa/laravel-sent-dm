@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Updated the official `sentdm/sent-dm-php` dependency to `^0.51`.
 - A resend now creates a new message with its own id. Read the new id from `recipients[0]->messageID` in the `resend()` response. Store it if you track messages by id.
 - `smsMarkets()`, `findSmsMarket()`, `updateSmsMarket()`, `addSmsMarket()`, `tenDlcCompliance()` and the campaign and number calls now return the SDK's `ChannelMarket` response types. Update any type hints. See UPGRADE.md.
+- `profiles()->complete()` always returns `APIResponseOfProfileCompletionResult`, never `null`.
 - `tenDlcCompliance()` returns the US 10DLC market. The compliance, with its campaigns, is under `->data->compliance`.
 - `addTenDlcCampaign()` and `tenDlcCampaign()->save()` throw `InvalidArgumentException` naming each field that is missing, because the API needs all twelve. Updating a campaign still takes any of them.
 
