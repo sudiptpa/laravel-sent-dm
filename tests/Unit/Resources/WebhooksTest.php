@@ -84,7 +84,7 @@ it('webhooks()->agent() refuses an empty id', function () {
 it('webhooks()->create()->agent()->save() sends the agent id', function () {
     [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1', 'agent_id' => 'agent-1']);
 
-    $result = $sent->webhooks()->create()->name('Agent hook')->url('https://example.com/wh')->events(['agent'])->webhookVersion(2)->agent('agent-1')->save();
+    $result = $sent->webhooks()->create()->name('Agent hook')->url('https://example.com/wh')->events(['agent'])->agent('agent-1')->save();
 
     $body = json_decode((string) $captured->body, true);
 

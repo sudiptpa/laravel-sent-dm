@@ -570,3 +570,34 @@ it('reads the charge fields of message.charged and keys each charge apart', func
         ->and($payload->dedupKey())->toBe('msg_1.message.charged.chg_1')
         ->and($charge('chg_2')->dedupKey())->not->toBe($payload->dedupKey());
 });
+
+it('reads the agent fields of an agent.* webhook', function () {
+    $payload = WebhookPayload::fromArray([
+        'field' => 'agent',
+        'event' => 'agent.activity',
+        'payload' => [
+            'event_id' => 'evt_1', 'agent_id' => 'agent_1', 'agent_name' => 'Support', 'agent_version' => 3,
+            'instance_id' => 'inst_1', 'sequence' => 7, 'actor' => 'system',
+            'contact_phone_number' => '+61400000000', 'data' => ['outcome' => 'done'],
+        ],
+    ]);
+
+    expect($payload->agentEventId())->toBe('evt_1')
+        ->and($payload->agentName())->toBe('Support')
+        ->and($payload->agentVersion())->toBe(3)
+        ->and($payload->instanceId())->toBe('inst_1')
+        ->and($payload->sequence())->toBe(7)
+        ->and($payload->actor())->toBe('system')
+        ->and($payload->contactPhoneNumber())->toBe('+61400000000')
+        ->and($payload->agentData())->toBe(['outcome' => 'done']);
+});
+
+it('reads the resend and agent fields of a message webhook', function () {
+    $payload = webhookPayload('message.sent', ['parent_message_id' => 'msg_0', 'sent_agent_id' => 'agent_1', 'sent_instance_id' => 'inst_1']);
+
+    expect($payload->parentMessageId())->toBe('msg_0')
+        ->and($payload->sentAgentId())->toBe('agent_1')
+        ->and($payload->sentInstanceId())->toBe('inst_1')
+        ->and($payload->agentVersion())->toBeNull()
+        ->and($payload->sequence())->toBeNull();
+});

@@ -25,6 +25,8 @@ class Conversations extends Resource
     /** @return ConversationsPage<Message> */
     public function messages(string $id): ConversationsPage
     {
+        $this->requireId($id);
+
         return $this->client->conversations->listMessages(
             id: $id,
             page: $this->page,

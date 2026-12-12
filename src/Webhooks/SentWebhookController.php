@@ -8,6 +8,9 @@ use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
+use Sujip\SentDm\Events\AgentActivity;
+use Sujip\SentDm\Events\AgentDecision;
+use Sujip\SentDm\Events\AgentStatus;
 use Sujip\SentDm\Events\CallAgentConnected;
 use Sujip\SentDm\Events\CallAnswered;
 use Sujip\SentDm\Events\CallCompleted;
@@ -59,6 +62,9 @@ class SentWebhookController
      * @var array<string, class-string>
      */
     private const EVENTS = [
+        'agent.status' => AgentStatus::class,
+        'agent.activity' => AgentActivity::class,
+        'agent.decision' => AgentDecision::class,
         'call.initiated' => CallInitiated::class,
         'call.answered' => CallAnswered::class,
         'call.agent_connected' => CallAgentConnected::class,

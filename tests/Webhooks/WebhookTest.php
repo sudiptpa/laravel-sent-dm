@@ -6,6 +6,9 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Psr\Log\LoggerInterface;
+use Sujip\SentDm\Events\AgentActivity;
+use Sujip\SentDm\Events\AgentDecision;
+use Sujip\SentDm\Events\AgentStatus;
 use Sujip\SentDm\Events\CallAgentConnected;
 use Sujip\SentDm\Events\CallAnswered;
 use Sujip\SentDm\Events\CallCompleted;
@@ -469,6 +472,9 @@ it('dispatches the matching typed event for every non-message webhook', function
     ['call.agent_connected', CallAgentConnected::class],
     ['call.completed', CallCompleted::class],
     ['call.failed', CallFailed::class],
+    ['agent.status', AgentStatus::class],
+    ['agent.activity', AgentActivity::class],
+    ['agent.decision', AgentDecision::class],
     ['call.recording_ready', CallRecordingReady::class],
     ['contact.opt_in', ContactOptedIn::class],
     ['contact.opt_out', ContactOptedOut::class],

@@ -19,7 +19,7 @@ campaign fields in step 3 and the webhook methods removed in step 4.
    where you read `->data->campaigns`. `addTenDlcCampaign()` and `tenDlcCampaign()->save()` need all
    twelve campaign fields, and throw `InvalidArgumentException` naming the ones you left out.
 4. Remove `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` from your webhook calls. They are gone, and calling one throws an "undefined method" error. The API already ignored them: every webhook is version 2. To reach your sender profiles, use `isInheritable()`.
-5. `message.charged` webhooks now fire `MessageCharged`. If you handled them through `UnknownWebhookEvent`, listen for `MessageCharged` instead.
+5. `message.charged` webhooks now fire `MessageCharged`. If you handled them through `UnknownWebhookEvent`, listen for `MessageCharged` instead. The same goes for `agent.*` webhooks, which fire `AgentStatus`, `AgentActivity` and `AgentDecision`.
 6. Run your tests.
 
 ## Upgrading from 2.6

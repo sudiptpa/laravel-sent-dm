@@ -91,6 +91,8 @@ class Templates extends Resource
 
     public function update(string $id): TemplateBuilder
     {
+        $this->requireId($id);
+
         return new TemplateBuilder(
             client: $this->client,
             id: $id,
@@ -105,6 +107,8 @@ class Templates extends Resource
 
     public function find(string $id): APIResponseTemplate
     {
+        $this->requireId($id);
+
         return $this->cached(
             "sent.template.{$id}",
             fn () => $this->client->templates->retrieve(id: $id, xProfileID: $this->orgProfileId),
@@ -136,6 +140,8 @@ class Templates extends Resource
 
     public function delete(string $id, ?bool $sandbox = null, ?bool $deleteFromMeta = null): void
     {
+        $this->requireId($id);
+
         $this->client->templates->delete(
             id: $id,
             deleteFromMeta: $deleteFromMeta,

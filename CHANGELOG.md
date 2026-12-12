@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- `AgentStatus`, `AgentActivity` and `AgentDecision` events for the `agent.*` webhooks, with their fields on the payload.
+- `parentMessageId()`, `sentAgentId()` and `sentInstanceId()` on the webhook payload.
 - `MessageCharged` event for the `message.charged` webhook, with `segments()`, `currency()` and `chargeId()` on the payload.
 - `agentTemplate()` on the sender profile builder.
 - `templateSlug()` on `SentMessage` and `Sent::bulk()` sends a template by its slug, and `Sent::assertSentWithTemplateSlug()` asserts it in tests. A message log row for a send by slug records the slug as its template name.
@@ -25,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `smsMarkets()`, `findSmsMarket()`, `updateSmsMarket()`, `addSmsMarket()`, `tenDlcCompliance()` and the campaign and number calls now return the SDK's `ChannelMarket` response types. Update any type hints. See UPGRADE.md.
 - `tenDlcCompliance()` returns the US 10DLC market. The compliance, with its campaigns, is under `->data->compliance`.
 - `addTenDlcCampaign()` and `tenDlcCampaign()->save()` throw `InvalidArgumentException` naming each field that is missing, because the API needs all twelve. Updating a campaign still takes any of them.
+
+### Fixed
+
+- A second `message.charged` webhook for the same message is no longer dropped as a duplicate.
+- Calls that take an id now throw `InvalidArgumentException` when it is empty, instead of sending the request to the list address.
 
 ## [3.0.0] - 2026-11-15
 

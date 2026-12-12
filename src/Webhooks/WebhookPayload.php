@@ -133,6 +133,76 @@ final readonly class WebhookPayload
         return $this->string('agent_id');
     }
 
+    /** The first message, when this one is another send of it. */
+    public function parentMessageId(): ?string
+    {
+        return $this->string('parent_message_id');
+    }
+
+    /** The Sent agent that sent the message, or whose conversation a reply arrived in. */
+    public function sentAgentId(): ?string
+    {
+        return $this->string('sent_agent_id');
+    }
+
+    /** The agent's conversation with the contact. */
+    public function sentInstanceId(): ?string
+    {
+        return $this->string('sent_instance_id');
+    }
+
+    /** The agent service's event id (agent.* events). */
+    public function agentEventId(): ?string
+    {
+        return $this->string('event_id');
+    }
+
+    /** The agent's name (agent.* events). */
+    public function agentName(): ?string
+    {
+        return $this->string('agent_name');
+    }
+
+    /** The agent's version the event is of (agent.* events). */
+    public function agentVersion(): ?int
+    {
+        $value = $this->data['agent_version'] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** The conversation the event belongs to (agent.* events). */
+    public function instanceId(): ?string
+    {
+        return $this->string('instance_id');
+    }
+
+    /** Orders an agent's events. There are gaps between the numbers (agent.* events). */
+    public function sequence(): ?int
+    {
+        $value = $this->data['sequence'] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** Who caused the event (agent.* events). */
+    public function actor(): ?string
+    {
+        return $this->string('actor');
+    }
+
+    /** The contact's number in E.164 format (agent.* events). */
+    public function contactPhoneNumber(): ?string
+    {
+        return $this->string('contact_phone_number');
+    }
+
+    /** The event's own fields, such as outcome or reason (agent.* events). */
+    public function agentData(): mixed
+    {
+        return $this->data['data'] ?? null;
+    }
+
     public function scheduledAt(): ?string
     {
         return $this->string('scheduled_at');

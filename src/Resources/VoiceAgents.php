@@ -28,6 +28,8 @@ class VoiceAgents extends Resource
 
     public function find(string $id): APIResponseOfVoiceAgent
     {
+        $this->requireId($id);
+
         return $this->client->voice->agents->retrieve(id: $id, xProfileID: $this->orgProfileId);
     }
 
@@ -38,11 +40,15 @@ class VoiceAgents extends Resource
 
     public function update(string $id): VoiceAgentBuilder
     {
+        $this->requireId($id);
+
         return new VoiceAgentBuilder($this->client, id: $id, profileId: $this->orgProfileId, sandboxDefault: $this->sandbox);
     }
 
     public function delete(string $id, ?bool $sandbox = null): mixed
     {
+        $this->requireId($id);
+
         return $this->client->voice->agents->delete(
             id: $id,
             sandbox: Sandbox::resolve($sandbox, $this->sandbox),
@@ -52,6 +58,8 @@ class VoiceAgents extends Resource
 
     public function rotateSecret(string $id, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfVoiceAgentSecret
     {
+        $this->requireId($id);
+
         return $this->client->voice->agents->rotateSecret(
             id: $id,
             sandbox: Sandbox::resolve($sandbox, $this->sandbox),

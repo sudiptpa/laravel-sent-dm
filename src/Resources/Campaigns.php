@@ -77,6 +77,8 @@ class Campaigns extends Resource
      */
     public function update(string $campaignId, array $campaign, ?string $idempotencyKey = null, ?bool $sandbox = null): APIResponseOfBrandCampaign
     {
+        $this->requireId($campaignId, 'campaign id');
+
         return $this->client->profiles->campaigns->update(
             campaignID: $campaignId,
             profileID: $this->profileId,
@@ -89,6 +91,8 @@ class Campaigns extends Resource
 
     public function delete(string $campaignId, ?bool $sandbox = null): void
     {
+        $this->requireId($campaignId, 'campaign id');
+
         $this->client->profiles->campaigns->delete(
             campaignID: $campaignId,
             profileID: $this->profileId,

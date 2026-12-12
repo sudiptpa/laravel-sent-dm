@@ -26,6 +26,8 @@ class Profiles extends Resource
 
     public function find(string $id): APIResponseOfProfileDetail
     {
+        $this->requireId($id);
+
         return $this->client->profiles->retrieve(profileID: $id, xProfileID: $this->orgProfileId);
     }
 
@@ -41,6 +43,8 @@ class Profiles extends Resource
 
     public function update(string $id): ProfileBuilder
     {
+        $this->requireId($id);
+
         return new ProfileBuilder(
             client: $this->client,
             id: $id,
@@ -52,6 +56,8 @@ class Profiles extends Resource
 
     public function complete(string $profileId, string $webHookUrl, ?string $idempotencyKey = null, ?bool $sandbox = null): mixed
     {
+        $this->requireId($profileId, 'profile id');
+
         $resolvedSandbox = Sandbox::resolve($sandbox, $this->sandbox);
 
         $params = ['webHookURL' => $webHookUrl];
@@ -75,6 +81,8 @@ class Profiles extends Resource
 
     public function campaigns(string $profileId): Campaigns
     {
+        $this->requireId($profileId, 'profile id');
+
         $campaigns = new Campaigns($this->client, $profileId, $this->cache, $this->cacheEnabled, $this->cacheTtl, $this->sandbox, $this->connectionName);
 
         return $this->orgProfileId !== null ? $campaigns->profile($this->orgProfileId) : $campaigns;
@@ -82,6 +90,8 @@ class Profiles extends Resource
 
     public function delete(string $id, ?bool $sandbox = null): void
     {
+        $this->requireId($id);
+
         $this->client->profiles->delete(
             profileID: $id,
             sandbox: Sandbox::resolve($sandbox, $this->sandbox),

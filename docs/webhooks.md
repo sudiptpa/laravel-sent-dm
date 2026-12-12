@@ -94,6 +94,9 @@ Event::listen(MessageReceived::class, function (MessageReceived $event) {
 | `MessageCancelled` | Scheduled send was cancelled before release |
 | `MessageCharged` | A message was charged, once per charge |
 | `MessageReceived` | Inbound message from a recipient |
+| `AgentStatus` | A Sent agent went live, or was paused, stopped, archived or deleted |
+| `AgentActivity` | Something a Sent agent did |
+| `AgentDecision` | A decision an agent waits on changed state |
 | `CallInitiated` | A call was created |
 | `CallAnswered` | The call was picked up |
 | `CallAgentConnected` | A voice agent joined an answered call (agent-mode calls only) |
@@ -125,7 +128,12 @@ $event->payload->accountId();          // Sent.dm account the event belongs to
 $event->payload->requestId();          // webhook request ID, if present
 $event->payload->body();               // rendered outbound body, if present
 $event->payload->updatedAt();          // payload update timestamp, if present
-$event->payload->agentId();            // RCS agent ID, if present
+$event->payload->agentId();            // RCS agent ID, or the Sent agent on agent.* events
+$event->payload->parentMessageId();    // the first message, when this is another send of it
+$event->payload->sentAgentId();        // message.* events: Sent agent behind the message
+$event->payload->sentInstanceId();     // message.* events: that agent's conversation
+$event->payload->agentEventId();       // agent.* events, along with agentName(), agentVersion(),
+$event->payload->instanceId();         // sequence(), actor(), contactPhoneNumber() and agentData()
 $event->payload->scheduledAt();        // scheduled release time, if present
 $event->payload->scheduleReason();     // scheduled hold reason, if present
 $event->payload->autoReplyAction();    // OPT_IN, OPT_OUT, HELP, OTHER, or null
