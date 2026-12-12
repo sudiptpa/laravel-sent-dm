@@ -245,3 +245,19 @@ it('refuses a number call that cannot work', function (Closure $call, string $me
     'no numbers' => [fn ($channels) => $channels->replaceLocalNumbers('US', []), 'Name at least one number.'],
     'zero quantity' => [fn ($channels) => $channels->addLocalNumbers('US', [['quantity' => 0]]), 'quantity must be at least 1.'],
 ]);
+
+it('channels()->updateTenDlcCampaign() sends every field it is given', function () use ($market, $campaign) {
+    [$captured, $sent] = capturedSentHeaders($market);
+
+    $sent->channels()->updateTenDlcCampaign('camp-1', $campaign);
+
+    expect(json_decode((string) $captured->body, true))->toEqualCanonicalizing($campaign);
+});
+
+it('channels()->updateTenDlcCampaign() refuses a key it would drop', function () {
+    sentApi()->channels()->updateTenDlcCampaign('camp-1', ['volume' => '10', 'name' => 'x']);
+})->throws(InvalidArgumentException::class, 'Unknown key(s) for updateTenDlcCampaign(): name');
+
+it('channels()->updateTenDlcCampaign() needs more than the sandbox flag', function () {
+    sentApi()->channels()->updateTenDlcCampaign('camp-1', ['sandbox' => true]);
+})->throws(InvalidArgumentException::class, 'Set at least one campaign field for updateTenDlcCampaign().');
