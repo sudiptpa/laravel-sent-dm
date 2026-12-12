@@ -190,12 +190,32 @@ final readonly class WebhookPayload
         return is_int($value) ? $value : null;
     }
 
-    /** What the call was charged (call.completed only, omitted until billing records it). */
+    /** Amount charged in USD (message.charged, and call.completed once billing records it). */
     public function price(): ?float
     {
         $value = $this->data['price'] ?? null;
 
         return is_int($value) || is_float($value) ? (float) $value : null;
+    }
+
+    /** Currency of price(), always USD. Omitted when price() is. */
+    public function currency(): ?string
+    {
+        return $this->string('currency');
+    }
+
+    /** SMS segments charged for, 1 on other channels (message.charged only). */
+    public function segments(): ?int
+    {
+        $value = $this->data['segments'] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** The charge being reported (message.charged only). One message can be charged more than once. */
+    public function chargeId(): ?string
+    {
+        return $this->string('charge_id');
     }
 
     /** Recording ID (call.recording_ready only). */
@@ -382,7 +402,8 @@ final readonly class WebhookPayload
     /**
      * Deduplication key used by the webhook controller to prevent double-processing.
      *
-     * Outbound events: message_id + event type (each message transitions to each event type at most once).
+     * Outbound events: message_id + event type (each message transitions to each event type at most once),
+     * plus the charge ID on message.charged because one message can be charged more than once.
      * Call events: call_id + event type, plus the recording ID because one call can have several recordings.
      * Other non-message events (contact, templates, channel, link): the delivery ID header when present,
      * which Sent keeps the same across retries, otherwise a hash of the event type, timestamp and payload.
@@ -409,6 +430,12 @@ final readonly class WebhookPayload
         $messageId = $this->messageId();
 
         if ($messageId !== null) {
+            $chargeId = $this->chargeId();
+
+            if ($chargeId !== null) {
+                return "{$messageId}.{$this->subType}.{$chargeId}";
+            }
+
             return "{$messageId}.{$this->subType}";
         }
 

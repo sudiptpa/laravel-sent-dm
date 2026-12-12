@@ -267,6 +267,7 @@ $created = Sent::senderProfiles()->create()
     ->billing(['inherit' => true])
     ->channels(['sms' => ['country' => 'US', 'number_type' => 'TEN_DLC']])
     ->compliance(['brand' => ['legal_name' => 'Acme Inc']])
+    ->agentTemplate('template_id') // optional, needs agents enabled
     ->attach('business_registration', FileParam::fromResource(fopen('/path/to/doc.pdf', 'r'), 'doc.pdf', 'application/pdf'))
     ->save();
 

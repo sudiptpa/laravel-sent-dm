@@ -25,6 +25,7 @@ use Sujip\SentDm\Events\LinkExpired;
 use Sujip\SentDm\Events\LinkRevoked;
 use Sujip\SentDm\Events\MessageBlocked;
 use Sujip\SentDm\Events\MessageCancelled;
+use Sujip\SentDm\Events\MessageCharged;
 use Sujip\SentDm\Events\MessageDelivered;
 use Sujip\SentDm\Events\MessageFailed;
 use Sujip\SentDm\Events\MessageFiltered;
@@ -550,4 +551,22 @@ it('message dedup keys are unchanged by the delivery id', function () {
     $payload = WebhookPayload::fromArray(['field' => 'message', 'event' => 'message.delivered', 'payload' => ['message_id' => 'msg_1']], 'evt_1');
 
     expect($payload->dedupKey())->toBe('msg_1.message.delivered');
+});
+
+it('reads the charge fields of message.charged and keys each charge apart', function () {
+    $charge = fn (string $id) => WebhookPayload::fromArray([
+        'field' => 'message',
+        'event' => 'message.charged',
+        'payload' => ['message_id' => 'msg_1', 'charge_id' => $id, 'price' => 0.02, 'currency' => 'USD', 'segments' => 2],
+    ]);
+
+    $payload = $charge('chg_1');
+
+    expect((new MessageCharged($payload))->payload)->toBe($payload)
+        ->and($payload->chargeId())->toBe('chg_1')
+        ->and($payload->price())->toBe(0.02)
+        ->and($payload->currency())->toBe('USD')
+        ->and($payload->segments())->toBe(2)
+        ->and($payload->dedupKey())->toBe('msg_1.message.charged.chg_1')
+        ->and($charge('chg_2')->dedupKey())->not->toBe($payload->dedupKey());
 });

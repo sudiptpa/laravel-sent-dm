@@ -41,6 +41,7 @@ use Sujip\SentDm\Concerns\Paginatable;
  *   billing?: SenderProfileBillingRequestShape|null,
  *   channels?: SenderProfileChannelsShape|null,
  *   compliance?: MarketComplianceShape|null,
+ *   agentTemplateID?: string|null,
  *   sandbox?: bool|null,
  * }
  */
@@ -160,11 +161,12 @@ class SenderProfiles extends Resource
 
     /**
      * @param  SenderProfileShape  $data
-     * @return array{billing: SenderProfileBillingRequestShape|null, channels: SenderProfileChannelsShape|null, compliance: MarketComplianceShape|null, description: string|null, name: string|null, notifications: string|null, sandbox: bool|null, shortName: string|null}
+     * @return array{agentTemplateID: string|null, billing: SenderProfileBillingRequestShape|null, channels: SenderProfileChannelsShape|null, compliance: MarketComplianceShape|null, description: string|null, name: string|null, notifications: string|null, sandbox: bool|null, shortName: string|null}
      */
     private function createArguments(array $data): array
     {
         return [
+            'agentTemplateID' => $data['agentTemplateID'] ?? null,
             'billing' => $data['billing'] ?? null,
             'channels' => $data['channels'] ?? null,
             'compliance' => $data['compliance'] ?? null,

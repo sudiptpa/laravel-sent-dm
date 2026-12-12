@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- `MessageCharged` event for the `message.charged` webhook, with `segments()`, `currency()` and `chargeId()` on the payload.
+- `agentTemplate()` on the sender profile builder.
 - `channels()->tenDlcCampaigns()` lists the campaigns of the US 10DLC market, and `channels()->smsMarketNumbers($country, $type, $campaignId = null)` lists the numbers of a market.
 
 ### Changed

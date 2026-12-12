@@ -31,6 +31,7 @@ use Sujip\SentDm\Events\LinkExpired;
 use Sujip\SentDm\Events\LinkRevoked;
 use Sujip\SentDm\Events\MessageBlocked;
 use Sujip\SentDm\Events\MessageCancelled;
+use Sujip\SentDm\Events\MessageCharged;
 use Sujip\SentDm\Events\MessageDelivered;
 use Sujip\SentDm\Events\MessageFailed;
 use Sujip\SentDm\Events\MessageFiltered;
@@ -119,6 +120,7 @@ class SentWebhookController
                 'message.blocked' => event(new MessageBlocked($payload)),
                 'message.scheduled' => event(new MessageScheduled($payload)),
                 'message.cancelled' => event(new MessageCancelled($payload)),
+                'message.charged' => event(new MessageCharged($payload)),
                 'message.received' => event(new MessageReceived($payload)),
                 default => $this->handleOtherEvent($payload),
             };

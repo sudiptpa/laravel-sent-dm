@@ -29,6 +29,7 @@ use Sujip\SentDm\Events\LinkExpired;
 use Sujip\SentDm\Events\LinkRevoked;
 use Sujip\SentDm\Events\MessageBlocked;
 use Sujip\SentDm\Events\MessageCancelled;
+use Sujip\SentDm\Events\MessageCharged;
 use Sujip\SentDm\Events\MessageDelivered;
 use Sujip\SentDm\Events\MessageFailed;
 use Sujip\SentDm\Events\MessageFiltered;
@@ -289,6 +290,18 @@ it('dispatches MessageCancelled for message.cancelled', function () {
     Event::assertDispatched(MessageCancelled::class, fn (MessageCancelled $e) => $e->payload->status() === 'CANCELLED'
         && $e->payload->scheduledAt() === '2026-10-01T07:00:00+00:00'
     );
+});
+
+it('dispatches MessageCharged for every charge on a message', function () {
+    Event::fake();
+
+    foreach (['chg_1', 'chg_2', 'chg_2'] as $chargeId) {
+        $payload = msgPayload('message.charged', ['charge_id' => $chargeId, 'price' => 0.02]);
+        [$raw, $headers] = signedWebhook($payload);
+        test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw);
+    }
+
+    Event::assertDispatchedTimes(MessageCharged::class, 2);
 });
 
 it('logs a warning for an unrecognized event type', function () {

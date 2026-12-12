@@ -92,6 +92,7 @@ Event::listen(MessageReceived::class, function (MessageReceived $event) {
 | `MessageBlocked` | Send gated by an account condition, an unapproved template, or no open conversation |
 | `MessageScheduled` | Send deferred to a later window (quiet hours or a scheduled send), not final yet |
 | `MessageCancelled` | Scheduled send was cancelled before release |
+| `MessageCharged` | A message was charged, once per charge |
 | `MessageReceived` | Inbound message from a recipient |
 | `CallInitiated` | A call was created |
 | `CallAnswered` | The call was picked up |
@@ -134,7 +135,10 @@ $event->payload->callId();             // call ID, call.* events only
 $event->payload->number();             // number that owns the call (E.164), call.* events
 $event->payload->mode();               // inapp or agent, call.* events
 $event->payload->durationSeconds();    // call length, call.completed only
-$event->payload->price();              // call charge, call.completed only, once billed
+$event->payload->price();              // amount charged, message.charged and call.completed
+$event->payload->currency();           // currency of price()
+$event->payload->segments();           // message.charged: SMS segments charged for
+$event->payload->chargeId();           // message.charged: one message can have several charges
 $event->payload->recordingId();        // recording ID, call.recording_ready only
 $event->payload->contactId();          // contact.* events: contact the event is about
 $event->payload->optOut();             // contact.* events: opted out after this event, or null
