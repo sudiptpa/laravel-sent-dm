@@ -145,21 +145,23 @@ it('webhooks()->create()->name()->url()->events()->save() creates a webhook', fu
         ->and($result->data->consecutiveFailures)->toBe(0);
 });
 
-it('webhooks()->create()->eventFilters()->retryCount()->timeoutSeconds()->save() passes all three', function () {
-    $result = sentApi(['id' => 'wh-1'])
-        ->webhooks()
+it('webhooks()->create()->eventFilters()->save() sends the filters', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
+
+    $sent->webhooks()
         ->create()
         ->name('My webhook')
         ->url('https://example.com/wh')
         ->events(['message'])
         ->eventFilters(['message' => ['delivered', 'failed']])
-        ->retryCount(2)
-        ->timeoutSeconds(15)
         ->save();
-    expect($result->data->id)->toBe('wh-1');
+
+    $body = json_decode((string) $captured->body, true);
+
+    expect($body['event_filters'])->toBe(['message' => ['delivered', 'failed']]);
 });
 
-it('webhooks()->create()->webhookVersion()->isInheritable()->save() passes both', function () {
+it('webhooks()->create()->isInheritable()->save() sends it and no version', function () {
     [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
 
     $sent->webhooks()
@@ -167,33 +169,13 @@ it('webhooks()->create()->webhookVersion()->isInheritable()->save() passes both'
         ->name('My webhook')
         ->url('https://example.com/wh')
         ->events(['message'])
-        ->webhookVersion(2)
         ->isInheritable()
         ->save();
 
     $body = json_decode((string) $captured->body, true);
 
-    expect($body['webhook_version'])->toBe(2)
+    expect($body)->not->toHaveKey('webhook_version')
         ->and($body['is_inheritable'])->toBeTrue();
-});
-
-it('webhooks()->create()->senderProfile()->save() passes sender profile clone settings', function () {
-    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
-
-    $sent->webhooks()
-        ->create()
-        ->name('My webhook')
-        ->url('https://example.com/wh')
-        ->events(['message'])
-        ->senderProfile(['message'], ['message' => ['delivered']])
-        ->save();
-
-    $body = json_decode((string) $captured->body, true);
-
-    expect($body['sender_profile'])->toBe([
-        'event_types' => ['message'],
-        'event_filters' => ['message' => ['delivered']],
-    ]);
 });
 
 it('webhooks()->create()->save() throws without a name', function () {

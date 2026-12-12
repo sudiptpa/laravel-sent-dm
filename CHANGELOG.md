@@ -6,9 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-### Deprecated
+### Removed
 
-- `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` on the webhook builder. Sent.dm retired version 1 webhooks, so the API accepts these and ignores them. Remove them from your calls.
+- `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` on the webhook builder. Sent.dm retired version 1 webhooks and ignores all four. Remove them from your calls. See UPGRADE.md.
 
 ### Added
 

@@ -25,16 +25,7 @@ class WebhookBuilder
     /** @var array<string, list<string>>|null */
     private ?array $eventFilters = null;
 
-    private ?int $retryCount = null;
-
-    private ?int $timeoutSeconds = null;
-
     private ?bool $isInheritable = null;
-
-    private ?int $webhookVersion = null;
-
-    /** @var array{event_types?: list<string>, event_filters?: array<string, list<string>>|null}|null */
-    private ?array $senderProfile = null;
 
     public function __construct(
         private readonly Client $client,
@@ -102,64 +93,10 @@ class WebhookBuilder
         return $clone;
     }
 
-    /**
-     * 1-5.
-     *
-     * @deprecated The API accepts this and ignores it: deliveries are retried on a fixed schedule.
-     */
-    public function retryCount(int $retryCount): static
-    {
-        $clone = clone $this;
-        $clone->retryCount = $retryCount;
-
-        return $clone;
-    }
-
-    /**
-     * 5-120.
-     *
-     * @deprecated The API accepts this and ignores it: the delivery timeout is fixed.
-     */
-    public function timeoutSeconds(int $timeoutSeconds): static
-    {
-        $clone = clone $this;
-        $clone->timeoutSeconds = $timeoutSeconds;
-
-        return $clone;
-    }
-
     public function isInheritable(bool $isInheritable = true): static
     {
         $clone = clone $this;
         $clone->isInheritable = $isInheritable;
-
-        return $clone;
-    }
-
-    /**
-     * @deprecated Every webhook is version 2, whatever you send here.
-     */
-    public function webhookVersion(int $webhookVersion): static
-    {
-        $clone = clone $this;
-        $clone->webhookVersion = $webhookVersion;
-
-        return $clone;
-    }
-
-    /**
-     * @deprecated The API accepts this and ignores it. Use isInheritable() to reach sender profiles.
-     *
-     * @param  list<string>  $eventTypes
-     * @param  array<string, list<string>>|null  $eventFilters
-     */
-    public function senderProfile(array $eventTypes, ?array $eventFilters = null): static
-    {
-        $clone = clone $this;
-        $clone->senderProfile = array_filter([
-            'event_types' => $eventTypes,
-            'event_filters' => $eventFilters,
-        ], fn (mixed $value): bool => $value !== null);
 
         return $clone;
     }
@@ -188,9 +125,6 @@ class WebhookBuilder
                 eventTypes: $this->events,
                 eventFilters: $this->eventFilters,
                 isInheritable: $this->isInheritable,
-                retryCount: $this->retryCount,
-                senderProfile: $this->senderProfile,
-                timeoutSeconds: $this->timeoutSeconds,
                 sandbox: $sandbox,
                 idempotencyKey: $this->idempotencyKey,
                 xProfileID: $this->profileId,
@@ -203,10 +137,6 @@ class WebhookBuilder
             eventTypes: $this->events,
             eventFilters: $this->eventFilters,
             isInheritable: $this->isInheritable,
-            retryCount: $this->retryCount,
-            senderProfile: $this->senderProfile,
-            timeoutSeconds: $this->timeoutSeconds,
-            webhookVersion: $this->webhookVersion,
             sandbox: $sandbox,
             idempotencyKey: $this->idempotencyKey,
             xProfileID: $this->profileId,

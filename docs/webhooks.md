@@ -174,7 +174,7 @@ The inbound route dispatches a typed event for every webhook in the table above.
 
 ## How signature verification works
 
-The `VerifySignature` middleware runs before your controller. It accepts legacy `x-webhook-signature`, `x-webhook-id`, and `x-webhook-timestamp` headers and webhook v2's `webhook-signature`, `webhook-id`, and `webhook-timestamp` headers. It recomputes HMAC-SHA256 over `{webhook_id}.{timestamp}.{raw_body}`, accepts a matching signature during secret rotation, and rejects requests older than 5 minutes. Duplicate events are skipped, so retried deliveries are safe. Message events are keyed on the message ID and event type, call events on the call ID, event type and recording ID, and contact, template, channel and link events on the delivery ID header Sent keeps the same across retries. Set `SENT_WEBHOOK_DEDUP_TTL` to change the local duplicate window.
+The `VerifySignature` middleware runs before your controller. Event webhooks are signed with the `webhook-signature`, `webhook-id` and `webhook-timestamp` headers, and voice call questions with `x-webhook-signature`, `x-webhook-id` and `x-webhook-timestamp`. It accepts both. It recomputes HMAC-SHA256 over `{webhook_id}.{timestamp}.{raw_body}`, accepts a matching signature during secret rotation, and rejects requests older than 5 minutes. Duplicate events are skipped, so retried deliveries are safe. Message events are keyed on the message ID and event type, call events on the call ID, event type and recording ID, and contact, template, channel and link events on the delivery ID header Sent keeps the same across retries. Set `SENT_WEBHOOK_DEDUP_TTL` to change the local duplicate window.
 
 Unknown webhook event types are logged and dispatched as `UnknownWebhookEvent`, so your app can listen for new Sent.dm event families before this package adds first-class events for them.
 
@@ -209,9 +209,8 @@ Sent::webhooks()->create()
     ->isInheritable()
     ->save();
 
-// Deprecated: webhookVersion(), senderProfile(), retryCount() and timeoutSeconds().
-// Sent.dm retired version 1 webhooks. Every webhook is version 2, retries run on a
-// fixed schedule and the delivery timeout is fixed, so the API ignores these four.
+// Every webhook is version 2. Retries run on a fixed schedule and the delivery
+// timeout is fixed, so there is nothing to set for either.
 
 // update
 // The live API wants the full payload here too, not just the field being changed.
