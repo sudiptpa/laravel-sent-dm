@@ -200,15 +200,18 @@ Sent::webhooks()->create()
     ->events(['message'])
     ->save();
 
-// v2 is the API default. Set its version explicitly only when migrating an
-// existing endpoint, and use isInheritable() for organization-level delivery.
+// Use isInheritable() for organization-level delivery, so the webhook reaches
+// your sender profiles.
 Sent::webhooks()->create()
     ->name('Shared events')
     ->url('https://yourapp.com/sent/webhook')
     ->events(['message'])
-    ->webhookVersion(2)
     ->isInheritable()
     ->save();
+
+// Deprecated: webhookVersion(), senderProfile(), retryCount() and timeoutSeconds().
+// Sent.dm retired version 1 webhooks. Every webhook is version 2, retries run on a
+// fixed schedule and the delivery timeout is fixed, so the API ignores these four.
 
 // update
 // The live API wants the full payload here too, not just the field being changed.

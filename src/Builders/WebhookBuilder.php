@@ -102,7 +102,11 @@ class WebhookBuilder
         return $clone;
     }
 
-    /** 1-5. */
+    /**
+     * 1-5.
+     *
+     * @deprecated The API accepts this and ignores it: deliveries are retried on a fixed schedule.
+     */
     public function retryCount(int $retryCount): static
     {
         $clone = clone $this;
@@ -111,7 +115,11 @@ class WebhookBuilder
         return $clone;
     }
 
-    /** 5-120. */
+    /**
+     * 5-120.
+     *
+     * @deprecated The API accepts this and ignores it: the delivery timeout is fixed.
+     */
     public function timeoutSeconds(int $timeoutSeconds): static
     {
         $clone = clone $this;
@@ -128,6 +136,9 @@ class WebhookBuilder
         return $clone;
     }
 
+    /**
+     * @deprecated Every webhook is version 2, whatever you send here.
+     */
     public function webhookVersion(int $webhookVersion): static
     {
         $clone = clone $this;
@@ -137,6 +148,8 @@ class WebhookBuilder
     }
 
     /**
+     * @deprecated The API accepts this and ignores it. Use isInheritable() to reach sender profiles.
+     *
      * @param  list<string>  $eventTypes
      * @param  array<string, list<string>>|null  $eventFilters
      */

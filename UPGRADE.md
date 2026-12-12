@@ -2,10 +2,10 @@
 
 ## Upgrading from 3.0
 
-`sentdm/sent-dm-php` moves from 0.49 to 0.50. Arguments you pass in stay the same, except for the
+`sentdm/sent-dm-php` moves from 0.49 to 0.51. Arguments you pass in stay the same, except for the
 campaign fields in step 3.
 
-1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.50 with it.
+1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.51 with it.
 2. The SMS market calls return the SDK's `ChannelMarket` types now. Change type hints and
    `instanceof` checks:
 
@@ -18,7 +18,8 @@ campaign fields in step 3.
 3. `tenDlcCompliance()` returns the whole US 10DLC market now. Read `->data->compliance->campaigns`
    where you read `->data->campaigns`. `addTenDlcCampaign()` and `tenDlcCampaign()->save()` need all
    twelve campaign fields, and throw `InvalidArgumentException` naming the ones you left out.
-4. Run your tests.
+4. Stop calling `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` on webhooks. They still work, but the API ignores them now, and they are marked deprecated.
+5. Run your tests.
 
 ## Upgrading from 2.6
 
