@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `parentMessageId()`, `sentAgentId()` and `sentInstanceId()` on the webhook payload.
 - `MessageCharged` event for the `message.charged` webhook, with `segments()`, `currency()` and `chargeId()` on the payload.
 - `agentTemplate()` on the sender profile builder.
+- `conversations()->idFor($customerId, $contactId)` builds the id that `conversations()->messages()` takes.
 - `channels()->addLocalNumbers()`, `replaceLocalNumbers()` and `replaceTenDlcNumbers()`.
 - `templateSlug()` on `SentMessage` and `Sent::bulk()` sends a template by its slug, and `Sent::assertSentWithTemplateSlug()` asserts it in tests. A message log row for a send by slug records the slug as its template name.
 - `webhooks()->create()->agent($agentId)` creates a webhook for one of your Sent agents, and `webhooks()->agent($agentId)->get()` lists the webhooks of one agent. An agent webhook cannot be inheritable, so `agent()` with `isInheritable()` throws `InvalidArgumentException`, and `agent()` throws on `update()`.

@@ -594,6 +594,10 @@ Sent::conversations()->page(2)->perPage(25)->get();
 // list messages within a conversation
 Sent::conversations()->messages('conversation_id');
 Sent::conversations()->page(2)->perPage(25)->messages('conversation_id');
+
+// The API does not return conversation ids. Build one from any message's customer and contact id.
+$message = Sent::messages()->retrieve('message_id')->data;
+$id = Sent::conversations()->idFor($message->customerID, $message->contactID);
 ```
 
 ## Calls
