@@ -113,6 +113,21 @@ Event::listen(MessageReceived::class, function (MessageReceived $event) {
 | `ChannelSubmitted`, `ChannelChangesRequested`, `ChannelApproved`, `ChannelActivated`, `ChannelDeactivated`, `ChannelRejected`, `ChannelRemoved` | A channel market moved through provisioning and compliance |
 | `LinkClicked`, `LinkDownloaded`, `LinkExpired`, `LinkRevoked` | Tracked link activity and lifecycle |
 
+`MessageCharged` only fires when the webhook asks for `charged` by name. Subscribing to `message`
+is not enough. List it in `eventFilters()` with every other message event you want:
+
+```php
+Sent::webhooks()->create()
+    ->name('Production')
+    ->url('https://example.com/sent/webhook')
+    ->events(['message'])
+    ->eventFilters(['message' => [
+        'queued', 'routed', 'sent', 'delivered', 'read', 'failed',
+        'filtered', 'blocked', 'scheduled', 'cancelled', 'received', 'charged',
+    ]])
+    ->save();
+```
+
 Every event carries a `WebhookPayload` with these accessors:
 
 ```php

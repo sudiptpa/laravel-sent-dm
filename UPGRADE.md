@@ -21,7 +21,10 @@ campaign fields in step 3 and the methods removed in steps 4, 6 and 7.
    `updateSmsMarket()` and `updateSmsMarketBuilder()` can no longer change a campaign, the API
    refuses `compliance.campaign`. Use `updateTenDlcCampaign()`.
 4. Remove `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` from your webhook calls. They are gone, and calling one throws an "undefined method" error. The API already ignored them: every webhook is version 2. To reach your sender profiles, use `isInheritable()`.
-5. `message.charged` webhooks now fire `MessageCharged`. If you handled them through `UnknownWebhookEvent`, listen for `MessageCharged` instead. The same goes for `agent.*` webhooks, which fire `AgentStatus`, `AgentActivity` and `AgentDecision`.
+5. `message.charged` webhooks now fire `MessageCharged`, and `agent.*` webhooks fire `AgentStatus`,
+   `AgentActivity` and `AgentDecision`. If you handled them through `UnknownWebhookEvent`, listen for
+   the new events instead. Sent.dm only sends `message.charged` to a webhook that names `charged` in
+   `eventFilters()`, see docs/webhooks.md.
 6. Remove `isWelcomePlayground()` from your template queries. It is gone, and it never narrowed the results since Sent.dm dropped the filter.
 7. Remove `inheritContacts()`, `inheritTemplates()`, `allowContactSharing()`, `allowTemplateSharing()`, `sendingPhoneNumberProfileId()` and `sendingWhatsappNumberProfileId()` from your `profiles()` calls. They are gone. The API already ignored them.
 8. `profiles()->complete()` always returns `APIResponseOfProfileCompletionResult`. Remove any `null` check on it.
