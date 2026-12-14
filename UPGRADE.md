@@ -18,6 +18,8 @@ campaign fields in step 3 and the methods removed in steps 4 and 6.
 3. `tenDlcCompliance()` returns the whole US 10DLC market now. Read `->data->compliance->campaigns`
    where you read `->data->campaigns`. `addTenDlcCampaign()` and `tenDlcCampaign()->save()` need all
    twelve campaign fields, and throw `InvalidArgumentException` naming the ones you left out.
+   `updateSmsMarket()` and `updateSmsMarketBuilder()` can no longer change a campaign, the API
+   refuses `compliance.campaign`. Use `updateTenDlcCampaign()`.
 4. Remove `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` from your webhook calls. They are gone, and calling one throws an "undefined method" error. The API already ignored them: every webhook is version 2. To reach your sender profiles, use `isInheritable()`.
 5. `message.charged` webhooks now fire `MessageCharged`. If you handled them through `UnknownWebhookEvent`, listen for `MessageCharged` instead. The same goes for `agent.*` webhooks, which fire `AgentStatus`, `AgentActivity` and `AgentDecision`.
 6. Remove `isWelcomePlayground()` from your template queries. It is gone, and it never narrowed the results since Sent.dm dropped the filter.

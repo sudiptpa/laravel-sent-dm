@@ -470,6 +470,38 @@ final readonly class WebhookPayload
     }
 
     /**
+     * Attachments of an inbound MMS, empty when there are none. The links expire, so copy the files you keep.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function media(): array
+    {
+        $value = $this->data['media'] ?? null;
+
+        /** @var list<array<string, mixed>> */
+        return is_array($value) ? array_values(array_filter($value, is_array(...))) : [];
+    }
+
+    /**
+     * The WhatsApp ad the contact replied from, with Meta's field names (message.received only).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function referral(): ?array
+    {
+        $value = $this->data['referral'] ?? null;
+
+        /** @var array<string, mixed>|null */
+        return is_array($value) ? $value : null;
+    }
+
+    /** When the message was received, in UTC (message.received only). */
+    public function receivedAt(): ?string
+    {
+        return $this->string('received_at');
+    }
+
+    /**
      * Deduplication key used by the webhook controller to prevent double-processing.
      *
      * Outbound events: message_id + event type (each message transitions to each event type at most once),

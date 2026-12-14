@@ -121,6 +121,9 @@ $event->payload->status();             // message or template status string
 $event->payload->channel();            // sms, whatsapp, rcs
 $event->payload->recipient();          // E.164 recipient number
 $event->payload->sender();             // E.164 sender number
+$event->payload->media();              // inbound MMS attachments, links expire
+$event->payload->referral();           // WhatsApp ad an inbound message came from
+$event->payload->receivedAt();         // when an inbound message arrived
 $event->payload->templateId();         // template used, if any
 $event->payload->templateName();       // template name, if any
 $event->payload->whatsappTemplateId(); // WhatsApp template ID on template events

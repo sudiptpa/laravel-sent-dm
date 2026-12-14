@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `AgentStatus`, `AgentActivity` and `AgentDecision` events for the `agent.*` webhooks, with their fields on the payload.
 - `parentMessageId()`, `sentAgentId()` and `sentInstanceId()` on the webhook payload.
+- `media()`, `referral()` and `receivedAt()` on the webhook payload, for inbound messages.
 - `MessageCharged` event for the `message.charged` webhook, with `segments()`, `currency()` and `chargeId()` on the payload.
 - `agentTemplate()` on the sender profile builder.
 - `conversations()->idFor($customerId, $contactId)` builds the id that `conversations()->messages()` takes.

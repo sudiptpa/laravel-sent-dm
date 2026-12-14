@@ -601,3 +601,23 @@ it('reads the resend and agent fields of a message webhook', function () {
         ->and($payload->agentVersion())->toBeNull()
         ->and($payload->sequence())->toBeNull();
 });
+
+it('reads the media, ad referral and received time of an inbound message', function (): void {
+    $payload = WebhookPayload::fromArray(['field' => 'message', 'event' => 'message.received', 'payload' => [
+        'media' => [['url' => 'https://example.com/a.jpg', 'mime_type' => 'image/jpeg', 'size_bytes' => 12]],
+        'referral' => ['source_type' => 'ad', 'headline' => 'Sale'],
+        'received_at' => '2026-12-14T10:00:00Z',
+    ]]);
+
+    expect($payload->media())->toBe([['url' => 'https://example.com/a.jpg', 'mime_type' => 'image/jpeg', 'size_bytes' => 12]])
+        ->and($payload->referral())->toBe(['source_type' => 'ad', 'headline' => 'Sale'])
+        ->and($payload->receivedAt())->toBe('2026-12-14T10:00:00Z');
+});
+
+it('returns no media or referral when an inbound message has none', function (): void {
+    $payload = WebhookPayload::fromArray(['event' => 'message.received', 'payload' => ['media' => 'x']]);
+
+    expect($payload->media())->toBe([])
+        ->and($payload->referral())->toBeNull()
+        ->and($payload->receivedAt())->toBeNull();
+});
