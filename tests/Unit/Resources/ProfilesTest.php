@@ -203,12 +203,8 @@ it('profiles()->create() builder exercises all create setters', function () {
         ->shortName('TST')
         ->icon('https://example.com/icon.png')
         ->billingModel('organization')
-        ->inheritContacts(true)
-        ->inheritTemplates(true)
         ->inheritTcrBrand(true)
         ->inheritTcrCampaign(true)
-        ->allowContactSharing(true)
-        ->allowTemplateSharing(true)
         ->billingContact([])
         ->brand([])
         ->paymentDetails([])
@@ -275,8 +271,6 @@ it('profiles()->update() builder exercises all update-only setters', function ()
     $result = $base
         ->allowNumberChangeDuringOnboarding(true)
         ->sendingPhoneNumber('+61412345678')
-        ->sendingPhoneNumberProfileId('prof-2')
-        ->sendingWhatsappNumberProfileId('prof-3')
         ->whatsappPhoneNumber('+61412345678')
         ->save();
     expect($result)->not->toBeNull();
@@ -380,3 +374,7 @@ it('profiles()->campaigns()->delete() deletes a campaign', function () {
     sentApi([])->profiles()->campaigns('prof-1')->delete('camp-1');
     expect(true)->toBeTrue();
 });
+
+it('profiles() has no setters for settings the API ignores', function (string $method) {
+    expect(method_exists(ProfileBuilder::class, $method))->toBeFalse();
+})->with(['inheritContacts', 'inheritTemplates', 'allowContactSharing', 'allowTemplateSharing', 'sendingPhoneNumberProfileId', 'sendingWhatsappNumberProfileId']);

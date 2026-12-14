@@ -3,7 +3,7 @@
 ## Upgrading from 3.0
 
 `sentdm/sent-dm-php` moves from 0.49 to 0.51. Arguments you pass in stay the same, except for the
-campaign fields in step 3 and the methods removed in steps 4 and 6.
+campaign fields in step 3 and the methods removed in steps 4, 6 and 7.
 
 1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.51 with it.
 2. The SMS market calls return the SDK's `ChannelMarket` types now. Change type hints and
@@ -23,8 +23,9 @@ campaign fields in step 3 and the methods removed in steps 4 and 6.
 4. Remove `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` from your webhook calls. They are gone, and calling one throws an "undefined method" error. The API already ignored them: every webhook is version 2. To reach your sender profiles, use `isInheritable()`.
 5. `message.charged` webhooks now fire `MessageCharged`. If you handled them through `UnknownWebhookEvent`, listen for `MessageCharged` instead. The same goes for `agent.*` webhooks, which fire `AgentStatus`, `AgentActivity` and `AgentDecision`.
 6. Remove `isWelcomePlayground()` from your template queries. It is gone, and it never narrowed the results since Sent.dm dropped the filter.
-7. `profiles()->complete()` always returns `APIResponseOfProfileCompletionResult`. Remove any `null` check on it.
-8. Run your tests.
+7. Remove `inheritContacts()`, `inheritTemplates()`, `allowContactSharing()`, `allowTemplateSharing()`, `sendingPhoneNumberProfileId()` and `sendingWhatsappNumberProfileId()` from your `profiles()` calls. They are gone. The API already ignored them.
+8. `profiles()->complete()` always returns `APIResponseOfProfileCompletionResult`. Remove any `null` check on it.
+9. Run your tests.
 
 ## Upgrading from 2.6
 

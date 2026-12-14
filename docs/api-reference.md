@@ -170,12 +170,8 @@ Sent::profiles()->create()
     ->shortName('SALES')                   // 3-11 chars
     ->description('Outbound sales')
     ->billingModel('organization')         // 'organization' | 'profile' | 'profile_and_organization'
-    ->inheritContacts(true)
-    ->inheritTemplates(true)
     ->inheritTcrBrand(true)
     ->inheritTcrCampaign(true)
-    ->allowContactSharing(false)
-    ->allowTemplateSharing(false)
     ->icon('https://example.com/logo.png')
     ->billingContact([...])                // required when billingModel is 'profile'
     ->brand([...])                         // brand + KYC data
@@ -186,11 +182,8 @@ Sent::profiles()->create()
 // update: all fields optional; also exposes sending number overrides
 Sent::profiles()->update('profile_id')
     ->name('Support Team')
-    ->inheritTemplates(true)
     ->allowNumberChangeDuringOnboarding(true)
     ->sendingPhoneNumber('+61412345678')
-    ->sendingPhoneNumberProfileId('other_profile_id')
-    ->sendingWhatsappNumberProfileId('other_profile_id')
     ->whatsappPhoneNumber('+61412345678')
     ->save();
 

@@ -54,9 +54,7 @@ Sent::to('+61412345678')
     ->channel('sms')
     ->channels([
         'sms' => [[
-            'country' => 'US',
             'from' => ['+12125550100', '+12125550101'],
-            'strategy' => 'sticky',
         ]],
     ])
     ->send();
