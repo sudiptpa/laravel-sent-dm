@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use GuzzleHttp\Psr7\Response;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use SentDm\Channels\Rcs\RcCreateParams\AgentUseCase;
 use SentDm\Channels\SMS\SMSCreateParams\NumberType;
 use SentDm\Channels\Voice\APIResponseOfListOfVoiceNumber;
@@ -10,9 +14,13 @@ use SentDm\Channels\Voice\APIResponseOfVoiceNumber;
 use SentDm\Channels\Voice\APIResponseOfVoiceNumberCreated;
 use SentDm\Channels\Voice\APIResponseOfVoiceSecret;
 use SentDm\Channels\Voice\VoiceUpdateParams\Status;
+use SentDm\Client;
+use SentDm\Core\Exceptions\BadRequestException;
 use SentDm\Core\FileParam;
+use SentDm\RequestOptions;
 use SentDm\Voice\Tokens\APIResponseOfVoiceToken;
 use Sujip\SentDm\Resources\Voice;
+use Sujip\SentDm\Sent;
 
 it('channels()->get() returns channel state', function () {
     $result = sentApi([
@@ -1082,3 +1090,30 @@ it('channels() refuses an empty country or market type before any request', func
     'update, type' => [fn ($sent) => $sent->channels()->updateSmsMarket('US', '', ['sandbox' => true]), 'The market type cannot be empty.'],
     'update builder' => [fn ($sent) => $sent->channels()->updateSmsMarketBuilder('', 'TEN_DLC')->sandbox()->compliance(['brand' => ['inherit' => true]])->save(), 'The country cannot be empty.'],
 ])->throws(InvalidArgumentException::class);
+
+it('channels()->updateSmsMarket() lets a validation error through with the reason for each field', function () {
+    $transporter = new class implements ClientInterface
+    {
+        public function sendRequest(RequestInterface $r): ResponseInterface
+        {
+            return new Response(400, ['Content-Type' => 'application/json'], json_encode([
+                'success' => false,
+                'error' => [
+                    'code' => 'VALIDATION_001',
+                    'message' => 'One or more values were rejected',
+                    'details' => ['brand.business_name' => ["'business_name' must be at least 3 characters."]],
+                ],
+                'meta' => ['request_id' => 'test', 'timestamp' => '2025-01-01T00:00:00Z', 'version' => 'v3'],
+            ]));
+        }
+    };
+
+    $opts = new RequestOptions;
+    $opts['transporter'] = $transporter;
+    $opts['maxRetries'] = 0;
+
+    $sent = new Sent(new Client(apiKey: 'test', requestOptions: $opts));
+
+    expect(fn () => $sent->channels()->updateSmsMarket('US', 'TEN_DLC', ['compliance' => ['brand' => ['business_name' => 'AB']]]))
+        ->toThrow(BadRequestException::class, "'business_name' must be at least 3 characters.");
+});

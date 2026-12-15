@@ -37,6 +37,9 @@ Sent::assertSentTo('+61412345678', function (SentMessage $message) {
 // assert by template
 Sent::assertSentWithTemplate('otp');
 
+// assert by template slug
+Sent::assertSentWithTemplateSlug('otp_verification');
+
 // assert by template with a callback
 Sent::assertSentWithTemplate('otp', function (SentMessage $message) {
     return $message->getTemplateData()['code'] === '123456';

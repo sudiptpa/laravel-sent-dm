@@ -115,6 +115,23 @@ it('send() calls SDK and returns a response', function () {
         ->and($result->data->recipients[0]->body)->toBe('Your order has been confirmed.');
 });
 
+it('send() sends only the template slug, with its parameters', function () {
+    [$sent, $transporter] = sentWithFakeHttpTransporter();
+
+    $sent->send(SentMessage::create()->to('+61412345678')->templateSlug('auto_reply_help')->with(['code' => '1234']));
+
+    $body = json_decode((string) $transporter->lastRequest->getBody(), true);
+
+    expect($body['template'])->toBe(['slug' => 'auto_reply_help', 'parameters' => ['code' => '1234']])
+        ->and($body)->not->toHaveKey('text');
+});
+
+it('SentBulkDispatcher templateSlug() is immutable', function () {
+    $base = sentWithFakeHttp()->bulk(['+61412345678']);
+
+    expect($base->templateSlug('otp'))->not->toBe($base);
+});
+
 it('send() sends only the template id when a name and an id are both set', function () {
     [$sent, $transporter] = sentWithFakeHttpTransporter();
 

@@ -25,16 +25,9 @@ class WebhookBuilder
     /** @var array<string, list<string>>|null */
     private ?array $eventFilters = null;
 
-    private ?int $retryCount = null;
-
-    private ?int $timeoutSeconds = null;
-
     private ?bool $isInheritable = null;
 
-    private ?int $webhookVersion = null;
-
-    /** @var array{event_types?: list<string>, event_filters?: array<string, list<string>>|null}|null */
-    private ?array $senderProfile = null;
+    private ?string $agentId = null;
 
     public function __construct(
         private readonly Client $client,
@@ -102,24 +95,6 @@ class WebhookBuilder
         return $clone;
     }
 
-    /** 1-5. */
-    public function retryCount(int $retryCount): static
-    {
-        $clone = clone $this;
-        $clone->retryCount = $retryCount;
-
-        return $clone;
-    }
-
-    /** 5-120. */
-    public function timeoutSeconds(int $timeoutSeconds): static
-    {
-        $clone = clone $this;
-        $clone->timeoutSeconds = $timeoutSeconds;
-
-        return $clone;
-    }
-
     public function isInheritable(bool $isInheritable = true): static
     {
         $clone = clone $this;
@@ -128,25 +103,18 @@ class WebhookBuilder
         return $clone;
     }
 
-    public function webhookVersion(int $webhookVersion): static
-    {
-        $clone = clone $this;
-        $clone->webhookVersion = $webhookVersion;
-
-        return $clone;
-    }
-
     /**
-     * @param  list<string>  $eventTypes
-     * @param  array<string, list<string>>|null  $eventFilters
+     * Delivers only that agent's events, and the messages it sent or received. Create only, an
+     * agent webhook cannot be inheritable, and only the account the agent runs on can set it.
      */
-    public function senderProfile(array $eventTypes, ?array $eventFilters = null): static
+    public function agent(string $agentId): static
     {
+        if (trim($agentId) === '') {
+            throw new InvalidArgumentException('The agent id cannot be empty.');
+        }
+
         $clone = clone $this;
-        $clone->senderProfile = array_filter([
-            'event_types' => $eventTypes,
-            'event_filters' => $eventFilters,
-        ], fn (mixed $value): bool => $value !== null);
+        $clone->agentId = $agentId;
 
         return $clone;
     }
@@ -165,6 +133,14 @@ class WebhookBuilder
             throw new InvalidArgumentException('At least one event category is required. Call events() before save().');
         }
 
+        if ($this->agentId !== null && $this->id !== null) {
+            throw new InvalidArgumentException('agent() is not supported on update(). The agent is set when the webhook is created.');
+        }
+
+        if ($this->agentId !== null && $this->isInheritable === true) {
+            throw new InvalidArgumentException('A webhook for an agent cannot be inheritable. Remove agent() or isInheritable().');
+        }
+
         $sandbox = Sandbox::resolve($this->sandbox, $this->sandboxDefault);
 
         if ($this->id !== null) {
@@ -175,9 +151,6 @@ class WebhookBuilder
                 eventTypes: $this->events,
                 eventFilters: $this->eventFilters,
                 isInheritable: $this->isInheritable,
-                retryCount: $this->retryCount,
-                senderProfile: $this->senderProfile,
-                timeoutSeconds: $this->timeoutSeconds,
                 sandbox: $sandbox,
                 idempotencyKey: $this->idempotencyKey,
                 xProfileID: $this->profileId,
@@ -190,10 +163,7 @@ class WebhookBuilder
             eventTypes: $this->events,
             eventFilters: $this->eventFilters,
             isInheritable: $this->isInheritable,
-            retryCount: $this->retryCount,
-            senderProfile: $this->senderProfile,
-            timeoutSeconds: $this->timeoutSeconds,
-            webhookVersion: $this->webhookVersion,
+            agentID: $this->agentId,
             sandbox: $sandbox,
             idempotencyKey: $this->idempotencyKey,
             xProfileID: $this->profileId,

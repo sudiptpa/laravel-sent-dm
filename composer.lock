@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7e91c4d8f6ef149e4b9e07eda8ac7a31",
+    "content-hash": "6b70372a9da24f5a260a0e6cad26b91e",
     "packages": [
         {
             "name": "brick/math",
@@ -3151,16 +3151,16 @@
         },
         {
             "name": "sentdm/sent-dm-php",
-            "version": "v0.50.0",
+            "version": "v0.51.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sentdm/sent-dm-php.git",
-                "reference": "b4e680815ed0dccd0b16f8d5977740efde6d7d24"
+                "reference": "2d4a9bc244f52f17426d5ae058c23cf68aede16a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sentdm/sent-dm-php/zipball/b4e680815ed0dccd0b16f8d5977740efde6d7d24",
-                "reference": "b4e680815ed0dccd0b16f8d5977740efde6d7d24",
+                "url": "https://api.github.com/repos/sentdm/sent-dm-php/zipball/2d4a9bc244f52f17426d5ae058c23cf68aede16a",
+                "reference": "2d4a9bc244f52f17426d5ae058c23cf68aede16a",
                 "shasum": ""
             },
             "require": {
@@ -3199,9 +3199,9 @@
             "description": "Sent PHP SDK",
             "support": {
                 "issues": "https://github.com/sentdm/sent-dm-php/issues",
-                "source": "https://github.com/sentdm/sent-dm-php/tree/v0.50.0"
+                "source": "https://github.com/sentdm/sent-dm-php/tree/v0.51.0"
             },
-            "time": "2026-11-24T13:40:12+00:00"
+            "time": "2026-12-11T15:30:52+00:00"
         },
         {
             "name": "symfony/clock",

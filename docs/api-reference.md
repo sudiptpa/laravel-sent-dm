@@ -72,7 +72,9 @@ Sent::contacts()->create()->phone('+61412345678')->defaultChannel('sms')->save()
 Sent::contacts()->update('contact_id')->defaultChannel('whatsapp')->save();
 Sent::contacts()->update('contact_id')->optOut(true)->save();
 
-// delete (invalidates cache)
+// delete (invalidates cache). Deprecated: Sent.dm prefers opting the contact out, which stops
+// every send and keeps the record of who they were and that they asked. Delete discards the
+// consent history with the contact.
 Sent::contacts()->delete('contact_id');
 
 // message summary (cached): count, first/last message timestamps, channels used
@@ -93,9 +95,6 @@ Sent::templates()->category('MARKETING')->get();
 
 // filter by status (DRAFT, PENDING, APPROVED, REJECTED)
 Sent::templates()->status('APPROVED')->get();
-
-// filter by welcome playground flag
-Sent::templates()->isWelcomePlayground()->get();
 
 // read (cached)
 $template = Sent::templates()->find('template_id')->data;
@@ -171,12 +170,8 @@ Sent::profiles()->create()
     ->shortName('SALES')                   // 3-11 chars
     ->description('Outbound sales')
     ->billingModel('organization')         // 'organization' | 'profile' | 'profile_and_organization'
-    ->inheritContacts(true)
-    ->inheritTemplates(true)
     ->inheritTcrBrand(true)
     ->inheritTcrCampaign(true)
-    ->allowContactSharing(false)
-    ->allowTemplateSharing(false)
     ->icon('https://example.com/logo.png')
     ->billingContact([...])                // required when billingModel is 'profile'
     ->brand([...])                         // brand + KYC data
@@ -187,11 +182,8 @@ Sent::profiles()->create()
 // update: all fields optional; also exposes sending number overrides
 Sent::profiles()->update('profile_id')
     ->name('Support Team')
-    ->inheritTemplates(true)
     ->allowNumberChangeDuringOnboarding(true)
     ->sendingPhoneNumber('+61412345678')
-    ->sendingPhoneNumberProfileId('other_profile_id')
-    ->sendingWhatsappNumberProfileId('other_profile_id')
     ->whatsappPhoneNumber('+61412345678')
     ->save();
 
@@ -202,8 +194,7 @@ Sent::profiles()->complete('profile_id', 'https://yourapp.com/hooks/profile-comp
 Sent::profiles()->delete('profile_id');
 ```
 
-`complete()` returns the SDK's `APIResponseOfProfileCompletionResult`, or `null` when the API
-answers 204.
+`complete()` returns the SDK's `APIResponseOfProfileCompletionResult`.
 
 ### Campaigns sub-resource
 
@@ -266,7 +257,8 @@ $created = Sent::senderProfiles()->create()
     ->notifications('SENDER_PROFILE')
     ->billing(['inherit' => true])
     ->channels(['sms' => ['country' => 'US', 'number_type' => 'TEN_DLC']])
-    ->compliance(['brand' => ['legal_name' => 'Acme Inc']])
+    ->agentTemplate('template_id') // optional, needs agents enabled
+    ->compliance(['brand' => ['inherit' => true], 'campaign' => ['inherit' => true]])
     ->attach('business_registration', FileParam::fromResource(fopen('/path/to/doc.pdf', 'r'), 'doc.pdf', 'application/pdf'))
     ->save();
 
@@ -282,6 +274,13 @@ Sent::senderProfiles()->update('profile_id')
 // delete
 Sent::senderProfiles()->delete('profile_id');
 ```
+
+`compliance()` either runs on your organization's identity (`'inherit' => true`) or carries the
+profile's own `brand` and `campaign`. An own brand needs every field the market asks for, including
+`website`, and each value has to meet its limits, for example a `business_name` of at least 3
+characters. `Sent::compliance()->requirements('US', 'TEN_DLC')` lists the fields and limits. When a value
+is refused, the SDK throws a `SentDm\Core\Exceptions\BadRequestException` whose message includes the
+reason for each field, for example `'business_name' must be at least 3 characters.`
 
 ## Channels
 
@@ -352,6 +351,11 @@ Sent::channels()->tenDlcCampaign()
     ->save();
 Sent::channels()->updateTenDlcCampaignBuilder('campaign_id')->volume('5000')->save();
 Sent::channels()->addTenDlcNumbers('campaign_id', [['areaCode' => '415', 'quantity' => 2]]);
+Sent::channels()->replaceTenDlcNumbers('campaign_id', [['areaCode' => '415', 'quantity' => 3]]);
+
+// Local number markets. Replacing never releases a number you already hold, so the list has to cover it.
+Sent::channels()->addLocalNumbers('US', [['areaCode' => '415']]);
+Sent::channels()->replaceLocalNumbers('US', [['areaCode' => '415', 'quantity' => 2]]);
 // Pass your own idempotency key as the last argument so a retry cannot file a second campaign or buy more numbers.
 
 // WhatsApp: connect one of your organization's shared WhatsApp accounts to a sender profile
@@ -564,7 +568,7 @@ message again returns the same response, and a cancelled message cannot be resen
 cancellation fires the `message.cancelled` webhook once, which the package dispatches as
 `MessageCancelled`.
 
-`resend()` returns the same response shape as a new send. In live mode, Sent.dm treats a resend as another send, so use `sandbox: true` when testing it.
+`resend()` returns the same response shape as a new send. A resend is a new message: its id is in `$resent->data->recipients[0]->messageID`, with its own status, attempts and charge, and the message you resent is left as it was. In live mode it is billed, so use `sandbox: true` when testing it.
 
 `activities()` returns the official SDK response, which includes `scheduledAt`, `reasonCode`, and `reason`.
 
@@ -582,6 +586,10 @@ Sent::conversations()->page(2)->perPage(25)->get();
 // list messages within a conversation
 Sent::conversations()->messages('conversation_id');
 Sent::conversations()->page(2)->perPage(25)->messages('conversation_id');
+
+// The API does not return conversation ids. Build one from any message's customer and contact id.
+$message = Sent::messages()->retrieve('message_id')->data;
+$id = Sent::conversations()->idFor($message->customerID, $message->contactID);
 ```
 
 ## Calls

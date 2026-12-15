@@ -29,6 +29,14 @@ function makeSendResponse(string $messageId): MessageSendResponse
     return $response;
 }
 
+it('logs the template slug when a message is sent by slug', function () {
+    $message = SentMessage::create()->to('+61412345678')->templateSlug('auto_reply_help')->channel('sms');
+
+    (new LogSentMessage)->handle(new MessageSent(message: $message, response: makeSendResponse('msg-slug'), connectionName: 'default'));
+
+    expect(SentLog::first()->template_name)->toBe('auto_reply_help');
+});
+
 it('creates a SentLog record from job context', function () {
     $message = SentMessage::create()
         ->to('+61412345678')

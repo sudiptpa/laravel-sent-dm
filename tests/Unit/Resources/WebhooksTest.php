@@ -66,6 +66,63 @@ it('webhooks()->search()->isActive()->get() passes both filter params', function
     expect($result)->not->toBeNull();
 });
 
+it('webhooks()->agent()->get() sends the agent filter and does not change the original', function () {
+    [$captured, $sent] = capturedSentHeaders(['webhooks' => []]);
+    $base = $sent->webhooks();
+
+    $filtered = $base->agent('agent-1');
+    $filtered->get();
+
+    expect($filtered)->not->toBe($base)
+        ->and($captured->uri)->toContain('agent_id=agent-1');
+});
+
+it('webhooks()->agent() refuses an empty id', function () {
+    sentApi()->webhooks()->agent(' ');
+})->throws(InvalidArgumentException::class, 'The agent id cannot be empty.');
+
+it('webhooks()->create()->agent()->save() sends the agent id', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1', 'agent_id' => 'agent-1']);
+
+    $result = $sent->webhooks()->create()->name('Agent hook')->url('https://example.com/wh')->events(['agent'])->agent('agent-1')->save();
+
+    $body = json_decode((string) $captured->body, true);
+
+    expect($body['agent_id'])->toBe('agent-1')
+        ->and($result->data->agentID)->toBe('agent-1');
+});
+
+it('webhooks()->create()->agent() is immutable and leaves a plain webhook without an agent id', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
+    $base = $sent->webhooks()->create()->name('Hook')->url('https://example.com/wh')->events(['message']);
+
+    expect($base->agent('agent-1'))->not->toBe($base);
+
+    $base->save();
+
+    expect(json_decode((string) $captured->body, true))->not->toHaveKey('agent_id');
+});
+
+it('webhooks()->create()->agent() refuses an empty id', function () {
+    sentApi()->webhooks()->create()->agent('');
+})->throws(InvalidArgumentException::class, 'The agent id cannot be empty.');
+
+it('webhooks()->create()->agent() cannot be inheritable', function () {
+    sentApi()->webhooks()->create()->name('Hook')->url('https://example.com/wh')->events(['agent'])->agent('agent-1')->isInheritable()->save();
+})->throws(InvalidArgumentException::class, 'cannot be inheritable');
+
+it('webhooks()->create()->agent() allows isInheritable(false)', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
+
+    $sent->webhooks()->create()->name('Hook')->url('https://example.com/wh')->events(['agent'])->agent('agent-1')->isInheritable(false)->save();
+
+    expect(json_decode((string) $captured->body, true)['is_inheritable'])->toBeFalse();
+});
+
+it('webhooks()->update()->agent() is refused because the agent is set on create', function () {
+    sentApi()->webhooks()->update('wh-1')->name('Hook')->url('https://example.com/wh')->events(['agent'])->agent('agent-1')->save();
+})->throws(InvalidArgumentException::class, 'agent() is not supported on update()');
+
 it('webhooks()->listEvents() accepts a search param', function () {
     $result = sentApi(['events' => []])->webhooks()->listEvents('wh-1', search: 'delivered');
     expect($result)->not->toBeNull();
@@ -145,21 +202,23 @@ it('webhooks()->create()->name()->url()->events()->save() creates a webhook', fu
         ->and($result->data->consecutiveFailures)->toBe(0);
 });
 
-it('webhooks()->create()->eventFilters()->retryCount()->timeoutSeconds()->save() passes all three', function () {
-    $result = sentApi(['id' => 'wh-1'])
-        ->webhooks()
+it('webhooks()->create()->eventFilters()->save() sends the filters', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
+
+    $sent->webhooks()
         ->create()
         ->name('My webhook')
         ->url('https://example.com/wh')
         ->events(['message'])
         ->eventFilters(['message' => ['delivered', 'failed']])
-        ->retryCount(2)
-        ->timeoutSeconds(15)
         ->save();
-    expect($result->data->id)->toBe('wh-1');
+
+    $body = json_decode((string) $captured->body, true);
+
+    expect($body['event_filters'])->toBe(['message' => ['delivered', 'failed']]);
 });
 
-it('webhooks()->create()->webhookVersion()->isInheritable()->save() passes both', function () {
+it('webhooks()->create()->isInheritable()->save() sends it and no version', function () {
     [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
 
     $sent->webhooks()
@@ -167,33 +226,13 @@ it('webhooks()->create()->webhookVersion()->isInheritable()->save() passes both'
         ->name('My webhook')
         ->url('https://example.com/wh')
         ->events(['message'])
-        ->webhookVersion(2)
         ->isInheritable()
         ->save();
 
     $body = json_decode((string) $captured->body, true);
 
-    expect($body['webhook_version'])->toBe(2)
+    expect($body)->not->toHaveKey('webhook_version')
         ->and($body['is_inheritable'])->toBeTrue();
-});
-
-it('webhooks()->create()->senderProfile()->save() passes sender profile clone settings', function () {
-    [$captured, $sent] = capturedSentHeaders(['id' => 'wh-1']);
-
-    $sent->webhooks()
-        ->create()
-        ->name('My webhook')
-        ->url('https://example.com/wh')
-        ->events(['message'])
-        ->senderProfile(['message'], ['message' => ['delivered']])
-        ->save();
-
-    $body = json_decode((string) $captured->body, true);
-
-    expect($body['sender_profile'])->toBe([
-        'event_types' => ['message'],
-        'event_filters' => ['message' => ['delivered']],
-    ]);
 });
 
 it('webhooks()->create()->save() throws without a name', function () {

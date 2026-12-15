@@ -2,15 +2,8 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Psr7\Response;
-use Psr\Http\Client\ClientInterface;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
-use SentDm\Client;
-use SentDm\RequestOptions;
 use Sujip\SentDm\Builders\ProfileBuilder;
 use Sujip\SentDm\Resources\Campaigns;
-use Sujip\SentDm\Sent;
 
 it('profiles()->get() lists profiles', function () {
     $result = sentApi([
@@ -210,12 +203,8 @@ it('profiles()->create() builder exercises all create setters', function () {
         ->shortName('TST')
         ->icon('https://example.com/icon.png')
         ->billingModel('organization')
-        ->inheritContacts(true)
-        ->inheritTemplates(true)
         ->inheritTcrBrand(true)
         ->inheritTcrCampaign(true)
-        ->allowContactSharing(true)
-        ->allowTemplateSharing(true)
         ->billingContact([])
         ->brand([])
         ->paymentDetails([])
@@ -282,36 +271,21 @@ it('profiles()->update() builder exercises all update-only setters', function ()
     $result = $base
         ->allowNumberChangeDuringOnboarding(true)
         ->sendingPhoneNumber('+61412345678')
-        ->sendingPhoneNumberProfileId('prof-2')
-        ->sendingWhatsappNumberProfileId('prof-3')
         ->whatsappPhoneNumber('+61412345678')
         ->save();
     expect($result)->not->toBeNull();
 });
 
-it('profiles()->complete() triggers profile completion', function () {
-    sentApi([])->profiles()->complete('prof-1', 'https://example.com/webhook');
-    expect(true)->toBeTrue();
-});
+it('profiles()->complete() returns the message the API sends while it works in the background', function () {
+    [$captured, $sent] = capturedSentHeaders(['message' => 'Profile completion in progress']);
 
-it('profiles()->complete() handles the 204 No Content the live API sends while onboarding finishes in the background', function () {
-    $transporter = new class implements ClientInterface
-    {
-        public function sendRequest(RequestInterface $r): ResponseInterface
-        {
-            return new Response(204);
-        }
-    };
+    $result = $sent->profiles()->complete('prof-1', 'https://example.com/webhook', 'key-1', true);
 
-    $opts = new RequestOptions;
-    $opts['transporter'] = $transporter;
-    $opts['maxRetries'] = 0;
-
-    $sent = new Sent(new Client(apiKey: 'test', requestOptions: $opts));
-
-    $result = $sent->profiles()->complete('prof-1', 'https://example.com/webhook');
-
-    expect($result)->toBeNull();
+    expect($captured->method)->toBe('POST')
+        ->and($captured->uri)->toEndWith('/v3/profiles/prof-1/complete')
+        ->and(json_decode((string) $captured->body, true))->toBe(['webHookUrl' => 'https://example.com/webhook', 'sandbox' => true])
+        ->and($captured->headers['Idempotency-Key'][0] ?? null)->toBe('key-1')
+        ->and($result->data->message)->toBe('Profile completion in progress');
 });
 
 it('profiles()->campaigns() returns a Campaigns resource', function () {
@@ -400,3 +374,7 @@ it('profiles()->campaigns()->delete() deletes a campaign', function () {
     sentApi([])->profiles()->campaigns('prof-1')->delete('camp-1');
     expect(true)->toBeTrue();
 });
+
+it('profiles() has no setters for settings the API ignores', function (string $method) {
+    expect(method_exists(ProfileBuilder::class, $method))->toBeFalse();
+})->with(['inheritContacts', 'inheritTemplates', 'allowContactSharing', 'allowTemplateSharing', 'sendingPhoneNumberProfileId', 'sendingWhatsappNumberProfileId']);

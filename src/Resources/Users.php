@@ -18,6 +18,8 @@ class Users extends Resource
 
     public function find(string $id): APIResponseOfUser
     {
+        $this->requireId($id);
+
         return $this->client->users->retrieve(userID: $id, xProfileID: $this->orgProfileId);
     }
 
@@ -28,6 +30,8 @@ class Users extends Resource
 
     public function updateRole(string $id, string $role, ?string $idempotencyKey = null, ?bool $sandbox = null): APIResponseOfUser
     {
+        $this->requireId($id);
+
         return $this->client->users->updateRole(
             userID: $id,
             role: $role,
@@ -39,6 +43,8 @@ class Users extends Resource
 
     public function remove(string $id, ?bool $sandbox = null): void
     {
+        $this->requireId($id);
+
         $this->client->users->remove(
             userID: $id,
             sandbox: Sandbox::resolve($sandbox, $this->sandbox),
