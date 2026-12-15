@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sujip\SentDm\Webhooks;
 
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,7 +39,7 @@ class VerifySignature
         $secret = is_string($configured) ? $configured : '';
 
         if ($secret === '') {
-            return response()->json(['message' => 'Webhook secret is not configured.'], 500);
+            return new JsonResponse(['message' => 'Webhook secret is not configured.'], 500);
         }
 
         $signature = $this->header($request, 'x-webhook-signature') ?: $this->header($request, 'webhook-signature');
@@ -46,23 +47,23 @@ class VerifySignature
         $timestamp = $this->header($request, 'x-webhook-timestamp') ?: $this->header($request, 'webhook-timestamp');
 
         if ($signature === '' || $webhookId === '' || $timestamp === '') {
-            return response()->json(['message' => 'Missing signature headers.'], 401);
+            return new JsonResponse(['message' => 'Missing signature headers.'], 401);
         }
 
         $key = $this->decodeSecret($secret);
 
         if ($key === null) {
-            return response()->json(['message' => 'Webhook secret is malformed.'], 500);
+            return new JsonResponse(['message' => 'Webhook secret is malformed.'], 500);
         }
 
         $result = $this->verify($key, $webhookId, $timestamp, $request->getContent(), $signature);
 
         if ($result === self::INVALID_SIGNATURE) {
-            return response()->json(['message' => 'Invalid signature.'], 401);
+            return new JsonResponse(['message' => 'Invalid signature.'], 401);
         }
 
         if ($result === self::STALE_TIMESTAMP) {
-            return response()->json(['message' => 'Signature timestamp is outside the tolerance window.'], 401);
+            return new JsonResponse(['message' => 'Signature timestamp is outside the tolerance window.'], 401);
         }
 
         return $next($request);

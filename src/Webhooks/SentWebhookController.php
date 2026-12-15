@@ -111,7 +111,7 @@ class SentWebhookController
         $cacheKey = 'sent.webhook.event.'.$payload->dedupKey();
 
         if (! $this->cache->add($cacheKey, true, $this->dedupTtl())) {
-            return response()->json(['message' => 'OK']);
+            return new JsonResponse(['message' => 'OK']);
         }
 
         try {
@@ -136,7 +136,7 @@ class SentWebhookController
             throw $e;
         }
 
-        return response()->json(['message' => 'OK']);
+        return new JsonResponse(['message' => 'OK']);
     }
 
     private function handleOtherEvent(WebhookPayload $payload): void
