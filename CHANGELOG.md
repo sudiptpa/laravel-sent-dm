@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-22
+
 ### Removed
 
 - `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` on the webhook builder. Sent.dm retired version 1 webhooks and ignores all four. Remove them from your calls. See UPGRADE.md.
