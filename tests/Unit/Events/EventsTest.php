@@ -621,3 +621,18 @@ it('returns no media or referral when an inbound message has none', function ():
         ->and($payload->referral())->toBeNull()
         ->and($payload->receivedAt())->toBeNull();
 });
+
+it('keys a charge without a charge id by its delivery or its content', function () {
+    $charge = fn (float $price, ?string $deliveryId = null) => WebhookPayload::fromArray([
+        'field' => 'message',
+        'event' => 'message.charged',
+        'timestamp' => '2025-10-31T10:10:42Z',
+        'payload' => ['message_id' => 'msg_1', 'price' => $price],
+    ], $deliveryId);
+
+    expect($charge(0.02)->dedupKey())->not->toBe('msg_1.message.charged')
+        ->and($charge(0.02)->dedupKey())->toBe($charge(0.02)->dedupKey())
+        ->and($charge(0.03)->dedupKey())->not->toBe($charge(0.02)->dedupKey())
+        ->and($charge(0.02, 'dlv_1')->dedupKey())->toBe('delivery.dlv_1')
+        ->and($charge(0.02, 'dlv_2')->dedupKey())->not->toBe($charge(0.02, 'dlv_1')->dedupKey());
+});

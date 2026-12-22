@@ -538,6 +538,13 @@ final readonly class WebhookPayload
                 return "{$messageId}.{$this->subType}.{$chargeId}";
             }
 
+            // A charge without an id would share one key with every other charge on the message.
+            if ($this->subType === 'message.charged') {
+                return $this->deliveryId !== null
+                    ? "delivery.{$this->deliveryId}"
+                    : "{$messageId}.{$this->subType}.".hash('sha256', (string) json_encode([$this->timestamp, $this->data]));
+            }
+
             return "{$messageId}.{$this->subType}";
         }
 
