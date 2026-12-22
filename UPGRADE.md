@@ -2,10 +2,10 @@
 
 ## Upgrading from 3.0
 
-`sentdm/sent-dm-php` moves from 0.49 to 0.50. Arguments you pass in stay the same, except for the
-campaign fields in step 3.
+`sentdm/sent-dm-php` moves from 0.49 to 0.51. Arguments you pass in stay the same, except for the
+campaign fields in step 3 and the methods removed in steps 4, 6 and 7.
 
-1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.50 with it.
+1. Run `composer update sudiptpa/laravel-sent-dm`. It moves `sentdm/sent-dm-php` to 0.51 with it.
 2. The SMS market calls return the SDK's `ChannelMarket` types now. Change type hints and
    `instanceof` checks:
 
@@ -18,7 +18,17 @@ campaign fields in step 3.
 3. `tenDlcCompliance()` returns the whole US 10DLC market now. Read `->data->compliance->campaigns`
    where you read `->data->campaigns`. `addTenDlcCampaign()` and `tenDlcCampaign()->save()` need all
    twelve campaign fields, and throw `InvalidArgumentException` naming the ones you left out.
-4. Run your tests.
+   `updateSmsMarket()` and `updateSmsMarketBuilder()` can no longer change a campaign, the API
+   refuses `compliance.campaign`. Use `updateTenDlcCampaign()`.
+4. Remove `webhookVersion()`, `senderProfile()`, `retryCount()` and `timeoutSeconds()` from your webhook calls. They are gone, and calling one throws an "undefined method" error. The API already ignored them: every webhook is version 2. To reach your sender profiles, use `isInheritable()`.
+5. `message.charged` webhooks now fire `MessageCharged`, and `agent.*` webhooks fire `AgentStatus`,
+   `AgentActivity` and `AgentDecision`. If you handled them through `UnknownWebhookEvent`, listen for
+   the new events instead. Sent.dm only sends `message.charged` to a webhook that names `charged` in
+   `eventFilters()`, see docs/webhooks.md.
+6. Remove `isWelcomePlayground()` from your template queries. It is gone, and it never narrowed the results since Sent.dm dropped the filter.
+7. Remove `inheritContacts()`, `inheritTemplates()`, `allowContactSharing()`, `allowTemplateSharing()`, `sendingPhoneNumberProfileId()` and `sendingWhatsappNumberProfileId()` from your `profiles()` calls. They are gone. The API already ignored them.
+8. `profiles()->complete()` always returns `APIResponseOfProfileCompletionResult`. Remove any `null` check on it.
+9. Run your tests.
 
 ## Upgrading from 2.6
 
@@ -149,7 +159,7 @@ names are unchanged.
 | `messages()->retrieve()` | `SentDm\Messages\APIResponseOfMessage` |
 | `messages()->activities()` | `SentDm\Messages\APIResponseOfMessageActivities` |
 | `profiles()->get()` | `SentDm\Profiles\APIResponseOfProfilesList` |
-| `profiles()->complete()` | `SentDm\Profiles\APIResponseOfProfileCompletionResult`, or `null` when the API answers 204 |
+| `profiles()->complete()` | `SentDm\Profiles\APIResponseOfProfileCompletionResult` |
 | `users()->get()` | `SentDm\Users\APIResponseOfUsersList` |
 | `webhooks()->rotateSecret()` | `SentDm\Webhooks\APIResponseOfWebhookSecret` |
 | `webhooks()->test()` | `SentDm\Webhooks\APIResponseOfWebhookTest` |

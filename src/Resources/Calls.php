@@ -106,11 +106,15 @@ class Calls extends Resource
 
     public function retrieve(string $id): APIResponseOfCall
     {
+        $this->requireId($id);
+
         return $this->client->voice->calls->retrieve(id: $id, xProfileID: $this->orgProfileId);
     }
 
     public function hangup(string $id, ?bool $sandbox = null, ?string $idempotencyKey = null): mixed
     {
+        $this->requireId($id);
+
         return $this->client->voice->calls->hangup(
             id: $id,
             sandbox: Sandbox::resolve($sandbox, $this->sandbox),
@@ -121,11 +125,15 @@ class Calls extends Resource
 
     public function listRecordings(string $id): APIResponseOfCallRecordings
     {
+        $this->requireId($id);
+
         return $this->client->voice->calls->listRecordings(id: $id, xProfileID: $this->orgProfileId);
     }
 
     public function record(string $id, string $action, ?bool $sandbox = null, ?string $idempotencyKey = null): mixed
     {
+        $this->requireId($id);
+
         if (! in_array($action, ['start', 'stop'], true)) {
             throw new InvalidArgumentException('record() action must be start or stop.');
         }
@@ -141,6 +149,8 @@ class Calls extends Resource
 
     public function participants(string $callId): CallParticipants
     {
+        $this->requireId($callId, 'call id');
+
         $participants = new CallParticipants($this->client, $callId, $this->cache, $this->cacheEnabled, $this->cacheTtl, $this->sandbox, $this->connectionName);
 
         return $this->orgProfileId !== null ? $participants->profile($this->orgProfileId) : $participants;

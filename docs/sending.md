@@ -20,6 +20,14 @@ Sent::to('+61412345678')
 
 If both `template()` and `message()` are set on the same send, the template wins.
 
+To send a template by its slug, the stable name `GET /v3/templates` lists for each template (matched without regard to case), use `templateSlug()`. The last of `template()` and `templateSlug()` you call is the one that is sent. The same method exists on `Sent::bulk()`:
+
+```php
+Sent::to('+61412345678')
+    ->templateSlug('otp_verification')
+    ->send();
+```
+
 Sent.dm auto-routes to WhatsApp if the recipient has it, otherwise falls back to SMS. To force a specific channel:
 
 ```php
@@ -46,9 +54,7 @@ Sent::to('+61412345678')
     ->channel('sms')
     ->channels([
         'sms' => [[
-            'country' => 'US',
             'from' => ['+12125550100', '+12125550101'],
-            'strategy' => 'sticky',
         ]],
     ])
     ->send();

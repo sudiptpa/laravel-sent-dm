@@ -38,6 +38,14 @@ class SentBulkDispatcher
         return $clone;
     }
 
+    public function templateSlug(string $slug): static
+    {
+        $clone = clone $this;
+        $clone->template = $this->template->templateSlug($slug);
+
+        return $clone;
+    }
+
     /** @param array<string, string> $data */
     public function with(array $data): static
     {

@@ -92,7 +92,11 @@ Event::listen(MessageReceived::class, function (MessageReceived $event) {
 | `MessageBlocked` | Send gated by an account condition, an unapproved template, or no open conversation |
 | `MessageScheduled` | Send deferred to a later window (quiet hours or a scheduled send), not final yet |
 | `MessageCancelled` | Scheduled send was cancelled before release |
+| `MessageCharged` | A message was charged, once per charge |
 | `MessageReceived` | Inbound message from a recipient |
+| `AgentStatus` | A Sent agent went live, or was paused, stopped, archived or deleted |
+| `AgentActivity` | Something a Sent agent did |
+| `AgentDecision` | A decision an agent waits on changed state |
 | `CallInitiated` | A call was created |
 | `CallAnswered` | The call was picked up |
 | `CallAgentConnected` | A voice agent joined an answered call (agent-mode calls only) |
@@ -109,6 +113,21 @@ Event::listen(MessageReceived::class, function (MessageReceived $event) {
 | `ChannelSubmitted`, `ChannelChangesRequested`, `ChannelApproved`, `ChannelActivated`, `ChannelDeactivated`, `ChannelRejected`, `ChannelRemoved` | A channel market moved through provisioning and compliance |
 | `LinkClicked`, `LinkDownloaded`, `LinkExpired`, `LinkRevoked` | Tracked link activity and lifecycle |
 
+`MessageCharged` only fires when the webhook asks for `charged` by name. Subscribing to `message`
+is not enough. List it in `eventFilters()` with every other message event you want:
+
+```php
+Sent::webhooks()->create()
+    ->name('Production')
+    ->url('https://example.com/sent/webhook')
+    ->events(['message'])
+    ->eventFilters(['message' => [
+        'queued', 'routed', 'sent', 'delivered', 'read', 'failed',
+        'filtered', 'blocked', 'scheduled', 'cancelled', 'received', 'charged',
+    ]])
+    ->save();
+```
+
 Every event carries a `WebhookPayload` with these accessors:
 
 ```php
@@ -117,6 +136,9 @@ $event->payload->status();             // message or template status string
 $event->payload->channel();            // sms, whatsapp, rcs
 $event->payload->recipient();          // E.164 recipient number
 $event->payload->sender();             // E.164 sender number
+$event->payload->media();              // inbound MMS attachments, links expire
+$event->payload->referral();           // WhatsApp ad an inbound message came from
+$event->payload->receivedAt();         // when an inbound message arrived
 $event->payload->templateId();         // template used, if any
 $event->payload->templateName();       // template name, if any
 $event->payload->whatsappTemplateId(); // WhatsApp template ID on template events
@@ -124,7 +146,12 @@ $event->payload->accountId();          // Sent.dm account the event belongs to
 $event->payload->requestId();          // webhook request ID, if present
 $event->payload->body();               // rendered outbound body, if present
 $event->payload->updatedAt();          // payload update timestamp, if present
-$event->payload->agentId();            // RCS agent ID, if present
+$event->payload->agentId();            // RCS agent ID, or the Sent agent on agent.* events
+$event->payload->parentMessageId();    // the first message, when this is another send of it
+$event->payload->sentAgentId();        // message.* events: Sent agent behind the message
+$event->payload->sentInstanceId();     // message.* events: that agent's conversation
+$event->payload->agentEventId();       // agent.* events, along with agentName(), agentVersion(),
+$event->payload->instanceId();         // sequence(), actor(), contactPhoneNumber() and agentData()
 $event->payload->scheduledAt();        // scheduled release time, if present
 $event->payload->scheduleReason();     // scheduled hold reason, if present
 $event->payload->autoReplyAction();    // OPT_IN, OPT_OUT, HELP, OTHER, or null
@@ -134,7 +161,10 @@ $event->payload->callId();             // call ID, call.* events only
 $event->payload->number();             // number that owns the call (E.164), call.* events
 $event->payload->mode();               // inapp or agent, call.* events
 $event->payload->durationSeconds();    // call length, call.completed only
-$event->payload->price();              // call charge, call.completed only, once billed
+$event->payload->price();              // amount charged, message.charged and call.completed
+$event->payload->currency();           // currency of price()
+$event->payload->segments();           // message.charged: SMS segments charged for
+$event->payload->chargeId();           // message.charged: one message can have several charges
 $event->payload->recordingId();        // recording ID, call.recording_ready only
 $event->payload->contactId();          // contact.* events: contact the event is about
 $event->payload->optOut();             // contact.* events: opted out after this event, or null
@@ -174,7 +204,7 @@ The inbound route dispatches a typed event for every webhook in the table above.
 
 ## How signature verification works
 
-The `VerifySignature` middleware runs before your controller. It accepts legacy `x-webhook-signature`, `x-webhook-id`, and `x-webhook-timestamp` headers and webhook v2's `webhook-signature`, `webhook-id`, and `webhook-timestamp` headers. It recomputes HMAC-SHA256 over `{webhook_id}.{timestamp}.{raw_body}`, accepts a matching signature during secret rotation, and rejects requests older than 5 minutes. Duplicate events are skipped, so retried deliveries are safe. Message events are keyed on the message ID and event type, call events on the call ID, event type and recording ID, and contact, template, channel and link events on the delivery ID header Sent keeps the same across retries. Set `SENT_WEBHOOK_DEDUP_TTL` to change the local duplicate window.
+The `VerifySignature` middleware runs before your controller. Event webhooks are signed with the `webhook-signature`, `webhook-id` and `webhook-timestamp` headers, and voice call questions with `x-webhook-signature`, `x-webhook-id` and `x-webhook-timestamp`. It accepts both. It recomputes HMAC-SHA256 over `{webhook_id}.{timestamp}.{raw_body}`, accepts a matching signature during secret rotation, and rejects requests older than 5 minutes. Duplicate events are skipped, so retried deliveries are safe. Message events are keyed on the message ID and event type, call events on the call ID, event type and recording ID, and contact, template, channel and link events on the delivery ID header Sent keeps the same across retries. Set `SENT_WEBHOOK_DEDUP_TTL` to change the local duplicate window.
 
 Unknown webhook event types are logged and dispatched as `UnknownWebhookEvent`, so your app can listen for new Sent.dm event families before this package adds first-class events for them.
 
@@ -200,15 +230,29 @@ Sent::webhooks()->create()
     ->events(['message'])
     ->save();
 
-// v2 is the API default. Set its version explicitly only when migrating an
-// existing endpoint, and use isInheritable() for organization-level delivery.
+// Use isInheritable() for organization-level delivery, so the webhook reaches
+// your sender profiles.
 Sent::webhooks()->create()
     ->name('Shared events')
     ->url('https://yourapp.com/sent/webhook')
     ->events(['message'])
-    ->webhookVersion(2)
     ->isInheritable()
     ->save();
+
+// Every webhook is version 2. Retries run on a fixed schedule and the delivery
+// timeout is fixed, so there is nothing to set for either.
+// a webhook for one of your Sent agents receives only that agent's events and the messages it
+// sent or received. Set the agent when you create it: update() cannot change it, and an agent
+// webhook cannot be inheritable, so agent() with isInheritable() throws.
+Sent::webhooks()->create()
+    ->name('Agent events')
+    ->url('https://yourapp.com/sent/webhook')
+    ->events(['agent'])
+    ->agent('agent_id')
+    ->save();
+
+// list the webhooks of one agent
+Sent::webhooks()->agent('agent_id')->get();
 
 // update
 // The live API wants the full payload here too, not just the field being changed.

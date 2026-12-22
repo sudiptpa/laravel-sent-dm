@@ -45,17 +45,9 @@ class ProfileBuilder
 
     private ?string $billingModel = null;
 
-    private ?bool $inheritContacts = null;
-
-    private ?bool $inheritTemplates = null;
-
     private ?bool $inheritTcrBrand = null;
 
     private ?bool $inheritTcrCampaign = null;
-
-    private ?bool $allowContactSharing = null;
-
-    private ?bool $allowTemplateSharing = null;
 
     /** @var BillingContactInfoShape|null */
     private ?array $billingContact = null;
@@ -73,10 +65,6 @@ class ProfileBuilder
     private ?bool $allowNumberChangeDuringOnboarding = null;
 
     private ?string $sendingPhoneNumber = null;
-
-    private ?string $sendingPhoneNumberProfileId = null;
-
-    private ?string $sendingWhatsappNumberProfileId = null;
 
     private ?string $whatsappPhoneNumber = null;
 
@@ -130,22 +118,6 @@ class ProfileBuilder
         return $clone;
     }
 
-    public function inheritContacts(bool $value = true): static
-    {
-        $clone = clone $this;
-        $clone->inheritContacts = $value;
-
-        return $clone;
-    }
-
-    public function inheritTemplates(bool $value = true): static
-    {
-        $clone = clone $this;
-        $clone->inheritTemplates = $value;
-
-        return $clone;
-    }
-
     public function inheritTcrBrand(bool $value = true): static
     {
         $clone = clone $this;
@@ -158,22 +130,6 @@ class ProfileBuilder
     {
         $clone = clone $this;
         $clone->inheritTcrCampaign = $value;
-
-        return $clone;
-    }
-
-    public function allowContactSharing(bool $value = true): static
-    {
-        $clone = clone $this;
-        $clone->allowContactSharing = $value;
-
-        return $clone;
-    }
-
-    public function allowTemplateSharing(bool $value = true): static
-    {
-        $clone = clone $this;
-        $clone->allowTemplateSharing = $value;
 
         return $clone;
     }
@@ -230,22 +186,6 @@ class ProfileBuilder
         return $clone;
     }
 
-    public function sendingPhoneNumberProfileId(string $profileId): static
-    {
-        $clone = clone $this;
-        $clone->sendingPhoneNumberProfileId = $profileId;
-
-        return $clone;
-    }
-
-    public function sendingWhatsappNumberProfileId(string $profileId): static
-    {
-        $clone = clone $this;
-        $clone->sendingWhatsappNumberProfileId = $profileId;
-
-        return $clone;
-    }
-
     public function whatsappPhoneNumber(string $phoneNumber): static
     {
         $clone = clone $this;
@@ -267,23 +207,17 @@ class ProfileBuilder
 
             $result = $this->client->profiles->update(
                 profileID: $this->id,
-                allowContactSharing: $this->allowContactSharing,
                 allowNumberChangeDuringOnboarding: $this->allowNumberChangeDuringOnboarding,
-                allowTemplateSharing: $this->allowTemplateSharing,
                 billingContact: $this->billingContact,
                 billingModel: $this->billingModel,
                 brand: $this->brand,
                 description: $this->description,
                 icon: $this->icon,
-                inheritContacts: $this->inheritContacts,
                 inheritTcrBrand: $this->inheritTcrBrand,
                 inheritTcrCampaign: $this->inheritTcrCampaign,
-                inheritTemplates: $this->inheritTemplates,
                 name: $this->name,
                 paymentDetails: $this->paymentDetails,
                 sendingPhoneNumber: $this->sendingPhoneNumber,
-                sendingPhoneNumberProfileID: $this->sendingPhoneNumberProfileId,
-                sendingWhatsappNumberProfileID: $this->sendingWhatsappNumberProfileId,
                 shortName: $this->shortName,
                 whatsappPhoneNumber: $this->whatsappPhoneNumber,
                 sandbox: $sandbox,
@@ -299,8 +233,6 @@ class ProfileBuilder
         $updateOnly = array_keys(array_filter([
             'allowNumberChangeDuringOnboarding' => $this->allowNumberChangeDuringOnboarding,
             'sendingPhoneNumber' => $this->sendingPhoneNumber,
-            'sendingPhoneNumberProfileId' => $this->sendingPhoneNumberProfileId,
-            'sendingWhatsappNumberProfileId' => $this->sendingWhatsappNumberProfileId,
             'whatsappPhoneNumber' => $this->whatsappPhoneNumber,
         ], fn (mixed $value): bool => $value !== null));
 
@@ -311,17 +243,13 @@ class ProfileBuilder
         }
 
         $result = $this->client->profiles->create(
-            allowContactSharing: $this->allowContactSharing,
-            allowTemplateSharing: $this->allowTemplateSharing,
             billingContact: $this->billingContact,
             billingModel: $this->billingModel,
             brand: $this->brand,
             description: $this->description,
             icon: $this->icon,
-            inheritContacts: $this->inheritContacts,
             inheritTcrBrand: $this->inheritTcrBrand,
             inheritTcrCampaign: $this->inheritTcrCampaign,
-            inheritTemplates: $this->inheritTemplates,
             name: $this->name,
             paymentDetails: $this->paymentDetails,
             shortName: $this->shortName,

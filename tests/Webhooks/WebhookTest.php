@@ -6,6 +6,9 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Psr\Log\LoggerInterface;
+use Sujip\SentDm\Events\AgentActivity;
+use Sujip\SentDm\Events\AgentDecision;
+use Sujip\SentDm\Events\AgentStatus;
 use Sujip\SentDm\Events\CallAgentConnected;
 use Sujip\SentDm\Events\CallAnswered;
 use Sujip\SentDm\Events\CallCompleted;
@@ -29,6 +32,7 @@ use Sujip\SentDm\Events\LinkExpired;
 use Sujip\SentDm\Events\LinkRevoked;
 use Sujip\SentDm\Events\MessageBlocked;
 use Sujip\SentDm\Events\MessageCancelled;
+use Sujip\SentDm\Events\MessageCharged;
 use Sujip\SentDm\Events\MessageDelivered;
 use Sujip\SentDm\Events\MessageFailed;
 use Sujip\SentDm\Events\MessageFiltered;
@@ -291,6 +295,18 @@ it('dispatches MessageCancelled for message.cancelled', function () {
     );
 });
 
+it('dispatches MessageCharged for every charge on a message', function () {
+    Event::fake();
+
+    foreach (['chg_1', 'chg_2', 'chg_2'] as $chargeId) {
+        $payload = msgPayload('message.charged', ['charge_id' => $chargeId, 'price' => 0.02]);
+        [$raw, $headers] = signedWebhook($payload);
+        test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw);
+    }
+
+    Event::assertDispatchedTimes(MessageCharged::class, 2);
+});
+
 it('logs a warning for an unrecognized event type', function () {
     Event::fake();
     Log::shouldReceive('warning')
@@ -456,6 +472,9 @@ it('dispatches the matching typed event for every non-message webhook', function
     ['call.agent_connected', CallAgentConnected::class],
     ['call.completed', CallCompleted::class],
     ['call.failed', CallFailed::class],
+    ['agent.status', AgentStatus::class],
+    ['agent.activity', AgentActivity::class],
+    ['agent.decision', AgentDecision::class],
     ['call.recording_ready', CallRecordingReady::class],
     ['contact.opt_in', ContactOptedIn::class],
     ['contact.opt_out', ContactOptedOut::class],
@@ -564,4 +583,44 @@ it('delivers each recording of one call separately', function () {
     }
 
     Event::assertDispatchedTimes(CallRecordingReady::class, 2);
+});
+
+it('answers a valid delivery without loading the session store', function () {
+    Event::fake();
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)
+        ->assertStatus(200)->assertJson(['message' => 'OK']);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
+
+it('answers a repeated delivery without loading the session store', function () {
+    Event::fake();
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)->assertStatus(200);
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)
+        ->assertStatus(200)->assertJson(['message' => 'OK']);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
+
+it('rejects a bad signature without loading the session store', function () {
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+    $headers['x-webhook-signature'] = 'v1,'.base64_encode('wrong');
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)
+        ->assertStatus(401)->assertJson(['message' => 'Invalid signature.']);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
+
+it('reports a missing secret without loading the session store', function () {
+    config()->set('sent.webhook.secret', null);
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)->assertStatus(500);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
 });

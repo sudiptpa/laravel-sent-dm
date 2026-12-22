@@ -133,6 +133,76 @@ final readonly class WebhookPayload
         return $this->string('agent_id');
     }
 
+    /** The first message, when this one is another send of it. */
+    public function parentMessageId(): ?string
+    {
+        return $this->string('parent_message_id');
+    }
+
+    /** The Sent agent that sent the message, or whose conversation a reply arrived in. */
+    public function sentAgentId(): ?string
+    {
+        return $this->string('sent_agent_id');
+    }
+
+    /** The agent's conversation with the contact. */
+    public function sentInstanceId(): ?string
+    {
+        return $this->string('sent_instance_id');
+    }
+
+    /** The agent service's event id (agent.* events). */
+    public function agentEventId(): ?string
+    {
+        return $this->string('event_id');
+    }
+
+    /** The agent's name (agent.* events). */
+    public function agentName(): ?string
+    {
+        return $this->string('agent_name');
+    }
+
+    /** The agent's version the event is of (agent.* events). */
+    public function agentVersion(): ?int
+    {
+        $value = $this->data['agent_version'] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** The conversation the event belongs to (agent.* events). */
+    public function instanceId(): ?string
+    {
+        return $this->string('instance_id');
+    }
+
+    /** Orders an agent's events. There are gaps between the numbers (agent.* events). */
+    public function sequence(): ?int
+    {
+        $value = $this->data['sequence'] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** Who caused the event (agent.* events). */
+    public function actor(): ?string
+    {
+        return $this->string('actor');
+    }
+
+    /** The contact's number in E.164 format (agent.* events). */
+    public function contactPhoneNumber(): ?string
+    {
+        return $this->string('contact_phone_number');
+    }
+
+    /** The event's own fields, such as outcome or reason (agent.* events). */
+    public function agentData(): mixed
+    {
+        return $this->data['data'] ?? null;
+    }
+
     public function scheduledAt(): ?string
     {
         return $this->string('scheduled_at');
@@ -190,12 +260,32 @@ final readonly class WebhookPayload
         return is_int($value) ? $value : null;
     }
 
-    /** What the call was charged (call.completed only, omitted until billing records it). */
+    /** Amount charged in USD (message.charged, and call.completed once billing records it). */
     public function price(): ?float
     {
         $value = $this->data['price'] ?? null;
 
         return is_int($value) || is_float($value) ? (float) $value : null;
+    }
+
+    /** Currency of price(), always USD. Omitted when price() is. */
+    public function currency(): ?string
+    {
+        return $this->string('currency');
+    }
+
+    /** SMS segments charged for, 1 on other channels (message.charged only). */
+    public function segments(): ?int
+    {
+        $value = $this->data['segments'] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /** The charge being reported (message.charged only). One message can be charged more than once. */
+    public function chargeId(): ?string
+    {
+        return $this->string('charge_id');
     }
 
     /** Recording ID (call.recording_ready only). */
@@ -380,9 +470,42 @@ final readonly class WebhookPayload
     }
 
     /**
+     * Attachments of an inbound MMS, empty when there are none. The links expire, so copy the files you keep.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function media(): array
+    {
+        $value = $this->data['media'] ?? null;
+
+        /** @var list<array<string, mixed>> */
+        return is_array($value) ? array_values(array_filter($value, is_array(...))) : [];
+    }
+
+    /**
+     * The WhatsApp ad the contact replied from, with Meta's field names (message.received only).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function referral(): ?array
+    {
+        $value = $this->data['referral'] ?? null;
+
+        /** @var array<string, mixed>|null */
+        return is_array($value) ? $value : null;
+    }
+
+    /** When the message was received, in UTC (message.received only). */
+    public function receivedAt(): ?string
+    {
+        return $this->string('received_at');
+    }
+
+    /**
      * Deduplication key used by the webhook controller to prevent double-processing.
      *
-     * Outbound events: message_id + event type (each message transitions to each event type at most once).
+     * Outbound events: message_id + event type (each message transitions to each event type at most once),
+     * plus the charge ID on message.charged because one message can be charged more than once.
      * Call events: call_id + event type, plus the recording ID because one call can have several recordings.
      * Other non-message events (contact, templates, channel, link): the delivery ID header when present,
      * which Sent keeps the same across retries, otherwise a hash of the event type, timestamp and payload.
@@ -409,6 +532,19 @@ final readonly class WebhookPayload
         $messageId = $this->messageId();
 
         if ($messageId !== null) {
+            $chargeId = $this->chargeId();
+
+            if ($chargeId !== null) {
+                return "{$messageId}.{$this->subType}.{$chargeId}";
+            }
+
+            // A charge without an id would share one key with every other charge on the message.
+            if ($this->subType === 'message.charged') {
+                return $this->deliveryId !== null
+                    ? "delivery.{$this->deliveryId}"
+                    : "{$messageId}.{$this->subType}.".hash('sha256', (string) json_encode([$this->timestamp, $this->data]));
+            }
+
             return "{$messageId}.{$this->subType}";
         }
 

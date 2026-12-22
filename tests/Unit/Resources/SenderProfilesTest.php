@@ -466,3 +466,15 @@ it('senderProfiles() refuses an empty id before any request', function (callable
     'update' => [fn ($sent) => $sent->senderProfiles()->update(' ')],
     'delete' => [fn ($sent) => $sent->senderProfiles()->delete('')],
 ])->throws(InvalidArgumentException::class, 'The id cannot be empty.');
+
+it('senderProfiles()->create()->agentTemplate() sends the template id', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'sp-1']);
+
+    $sent->senderProfiles()->create()->name('Retail')->shortName('RTL')->agentTemplate('tpl-1')->save();
+
+    expect(json_decode((string) $captured->body, true)['agent_template_id'])->toBe('tpl-1');
+});
+
+it('senderProfiles()->update() refuses agentTemplate()', function () {
+    sentApi()->senderProfiles()->update('sp-1')->agentTemplate('tpl-1')->save();
+})->throws(InvalidArgumentException::class, 'agentTemplate() is not supported');

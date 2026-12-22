@@ -141,6 +141,22 @@ class SentFake implements SentDriverInterface
     }
 
     /**
+     * Assert that a message was sent using the given template slug.
+     *
+     * @param  (callable(SentMessage): bool)|null  $callback
+     */
+    public function assertSentWithTemplateSlug(string $slug, ?callable $callback = null): void
+    {
+        $this->assertSent(static function (SentMessage $message) use ($slug, $callback): bool {
+            if ($message->getTemplateSlug() !== $slug) {
+                return false;
+            }
+
+            return $callback === null || $callback($message);
+        });
+    }
+
+    /**
      * @param  (callable(SentMessage): bool)|null  $callback
      */
     public function assertSentOnChannel(string $channel, ?callable $callback = null): void

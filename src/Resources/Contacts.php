@@ -67,6 +67,8 @@ class Contacts extends Resource
 
     public function find(string $id): APIResponseOfContact
     {
+        $this->requireId($id);
+
         return $this->cached(
             "sent.contact.{$id}",
             fn () => $this->client->contacts->retrieve(id: $id, xProfileID: $this->orgProfileId),
@@ -80,6 +82,8 @@ class Contacts extends Resource
 
     public function update(string $id): ContactBuilder
     {
+        $this->requireId($id);
+
         return new ContactBuilder(
             client: $this->client,
             id: $id,
@@ -98,6 +102,8 @@ class Contacts extends Resource
      */
     public function delete(string $id, ?bool $sandbox = null): void
     {
+        $this->requireId($id);
+
         $this->client->contacts->delete(
             id: $id,
             sandbox: Sandbox::resolve($sandbox, $this->sandbox),
@@ -109,6 +115,8 @@ class Contacts extends Resource
 
     public function messageSummary(string $id): APIResponseOfContactMessageSummary
     {
+        $this->requireId($id);
+
         return $this->cached(
             "sent.contact.{$id}.message-summary",
             fn () => $this->client->contacts->retrieveMessageSummary(contactID: $id, xProfileID: $this->orgProfileId),

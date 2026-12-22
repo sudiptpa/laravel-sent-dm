@@ -31,6 +31,8 @@ final class SentMessage
 
     private ?string $templateId = null;
 
+    private ?string $templateSlug = null;
+
     /** @var array<string, string> */
     private array $templateData = [];
 
@@ -131,6 +133,18 @@ final class SentMessage
         $clone = clone $this;
         $clone->templateName = $name;
         $clone->templateId = $id;
+        $clone->templateSlug = null;
+
+        return $clone;
+    }
+
+    /** Sends a template by its slug, as `GET /v3/templates` lists it. The last of `template()` and `templateSlug()` wins. */
+    public function templateSlug(string $slug): static
+    {
+        $clone = clone $this;
+        $clone->templateName = null;
+        $clone->templateId = null;
+        $clone->templateSlug = $slug;
 
         return $clone;
     }
@@ -270,6 +284,11 @@ final class SentMessage
         return $this->templateId;
     }
 
+    public function getTemplateSlug(): ?string
+    {
+        return $this->templateSlug;
+    }
+
     /** @return array<string, string> */
     public function getTemplateData(): array
     {
@@ -315,6 +334,7 @@ final class SentMessage
      *     channelOptions: array<string, list<array{country?: string|null, from?: list<string>|null, strategy?: string|null}>>,
      *     templateName: string|null,
      *     templateId: string|null,
+     *     templateSlug: string|null,
      *     templateData: array<string, string>,
      *     mediaUrls: list<string>,
      *     scheduledAt: string|null,
@@ -336,6 +356,7 @@ final class SentMessage
             'channelOptions' => $this->channelOptions,
             'templateName' => $this->templateName,
             'templateId' => $this->templateId,
+            'templateSlug' => $this->templateSlug,
             'templateData' => $this->templateData,
             'mediaUrls' => $this->mediaUrls,
             'scheduledAt' => $this->scheduledAt,
@@ -358,6 +379,7 @@ final class SentMessage
      *     channelOptions?: array<string, list<array{country?: string|null, from?: list<string>|null, strategy?: string|null}>>,
      *     templateName: string|null,
      *     templateId: string|null,
+     *     templateSlug?: string|null,
      *     templateData: array<string, string>,
      *     mediaUrls?: list<string>,
      *     scheduledAt?: string|null,
@@ -380,6 +402,7 @@ final class SentMessage
         $this->channelOptions = $data['channelOptions'] ?? [];
         $this->templateName = $data['templateName'];
         $this->templateId = $data['templateId'];
+        $this->templateSlug = $data['templateSlug'] ?? null;
         $this->templateData = $data['templateData'];
         $this->mediaUrls = $data['mediaUrls'] ?? [];
         $this->scheduledAt = $data['scheduledAt'] ?? null;

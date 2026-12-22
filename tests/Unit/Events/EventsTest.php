@@ -25,6 +25,7 @@ use Sujip\SentDm\Events\LinkExpired;
 use Sujip\SentDm\Events\LinkRevoked;
 use Sujip\SentDm\Events\MessageBlocked;
 use Sujip\SentDm\Events\MessageCancelled;
+use Sujip\SentDm\Events\MessageCharged;
 use Sujip\SentDm\Events\MessageDelivered;
 use Sujip\SentDm\Events\MessageFailed;
 use Sujip\SentDm\Events\MessageFiltered;
@@ -550,4 +551,88 @@ it('message dedup keys are unchanged by the delivery id', function () {
     $payload = WebhookPayload::fromArray(['field' => 'message', 'event' => 'message.delivered', 'payload' => ['message_id' => 'msg_1']], 'evt_1');
 
     expect($payload->dedupKey())->toBe('msg_1.message.delivered');
+});
+
+it('reads the charge fields of message.charged and keys each charge apart', function () {
+    $charge = fn (string $id) => WebhookPayload::fromArray([
+        'field' => 'message',
+        'event' => 'message.charged',
+        'payload' => ['message_id' => 'msg_1', 'charge_id' => $id, 'price' => 0.02, 'currency' => 'USD', 'segments' => 2],
+    ]);
+
+    $payload = $charge('chg_1');
+
+    expect((new MessageCharged($payload))->payload)->toBe($payload)
+        ->and($payload->chargeId())->toBe('chg_1')
+        ->and($payload->price())->toBe(0.02)
+        ->and($payload->currency())->toBe('USD')
+        ->and($payload->segments())->toBe(2)
+        ->and($payload->dedupKey())->toBe('msg_1.message.charged.chg_1')
+        ->and($charge('chg_2')->dedupKey())->not->toBe($payload->dedupKey());
+});
+
+it('reads the agent fields of an agent.* webhook', function () {
+    $payload = WebhookPayload::fromArray([
+        'field' => 'agent',
+        'event' => 'agent.activity',
+        'payload' => [
+            'event_id' => 'evt_1', 'agent_id' => 'agent_1', 'agent_name' => 'Support', 'agent_version' => 3,
+            'instance_id' => 'inst_1', 'sequence' => 7, 'actor' => 'system',
+            'contact_phone_number' => '+61400000000', 'data' => ['outcome' => 'done'],
+        ],
+    ]);
+
+    expect($payload->agentEventId())->toBe('evt_1')
+        ->and($payload->agentName())->toBe('Support')
+        ->and($payload->agentVersion())->toBe(3)
+        ->and($payload->instanceId())->toBe('inst_1')
+        ->and($payload->sequence())->toBe(7)
+        ->and($payload->actor())->toBe('system')
+        ->and($payload->contactPhoneNumber())->toBe('+61400000000')
+        ->and($payload->agentData())->toBe(['outcome' => 'done']);
+});
+
+it('reads the resend and agent fields of a message webhook', function () {
+    $payload = webhookPayload('message.sent', ['parent_message_id' => 'msg_0', 'sent_agent_id' => 'agent_1', 'sent_instance_id' => 'inst_1']);
+
+    expect($payload->parentMessageId())->toBe('msg_0')
+        ->and($payload->sentAgentId())->toBe('agent_1')
+        ->and($payload->sentInstanceId())->toBe('inst_1')
+        ->and($payload->agentVersion())->toBeNull()
+        ->and($payload->sequence())->toBeNull();
+});
+
+it('reads the media, ad referral and received time of an inbound message', function (): void {
+    $payload = WebhookPayload::fromArray(['field' => 'message', 'event' => 'message.received', 'payload' => [
+        'media' => [['url' => 'https://example.com/a.jpg', 'mime_type' => 'image/jpeg', 'size_bytes' => 12]],
+        'referral' => ['source_type' => 'ad', 'headline' => 'Sale'],
+        'received_at' => '2026-12-14T10:00:00Z',
+    ]]);
+
+    expect($payload->media())->toBe([['url' => 'https://example.com/a.jpg', 'mime_type' => 'image/jpeg', 'size_bytes' => 12]])
+        ->and($payload->referral())->toBe(['source_type' => 'ad', 'headline' => 'Sale'])
+        ->and($payload->receivedAt())->toBe('2026-12-14T10:00:00Z');
+});
+
+it('returns no media or referral when an inbound message has none', function (): void {
+    $payload = WebhookPayload::fromArray(['event' => 'message.received', 'payload' => ['media' => 'x']]);
+
+    expect($payload->media())->toBe([])
+        ->and($payload->referral())->toBeNull()
+        ->and($payload->receivedAt())->toBeNull();
+});
+
+it('keys a charge without a charge id by its delivery or its content', function () {
+    $charge = fn (float $price, ?string $deliveryId = null) => WebhookPayload::fromArray([
+        'field' => 'message',
+        'event' => 'message.charged',
+        'timestamp' => '2025-10-31T10:10:42Z',
+        'payload' => ['message_id' => 'msg_1', 'price' => $price],
+    ], $deliveryId);
+
+    expect($charge(0.02)->dedupKey())->not->toBe('msg_1.message.charged')
+        ->and($charge(0.02)->dedupKey())->toBe($charge(0.02)->dedupKey())
+        ->and($charge(0.03)->dedupKey())->not->toBe($charge(0.02)->dedupKey())
+        ->and($charge(0.02, 'dlv_1')->dedupKey())->toBe('delivery.dlv_1')
+        ->and($charge(0.02, 'dlv_2')->dedupKey())->not->toBe($charge(0.02, 'dlv_1')->dedupKey());
 });

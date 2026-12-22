@@ -80,10 +80,15 @@ class Sent implements SentDriverInterface
         $this->assertNotOptedOut($recipient, $message);
 
         $template = null;
+        $slug = $message->getTemplateSlug();
+        $name = $message->getTemplateName();
 
-        if (($name = $message->getTemplateName()) !== null) {
-            $id = $message->getTemplateId();
-            $template = $id !== null ? ['id' => $id] : ['name' => $name];
+        if ($slug !== null || $name !== null) {
+            $template = match (true) {
+                $message->getTemplateId() !== null => ['id' => $message->getTemplateId()],
+                $slug !== null => ['slug' => $slug],
+                default => ['name' => $name],
+            };
 
             if ($data = $message->getTemplateData()) {
                 $template['parameters'] = $data;

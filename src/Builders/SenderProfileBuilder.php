@@ -56,6 +56,8 @@ class SenderProfileBuilder
     /** @var array<string, FileParam> */
     private array $attachments = [];
 
+    private ?string $agentTemplateId = null;
+
     public function __construct(
         private readonly SenderProfiles $resource,
         private readonly string $mode,
@@ -141,6 +143,18 @@ class SenderProfileBuilder
     }
 
     /**
+     * Make a draft agent on the new profile from one of the organization's agent templates.
+     * Create only, and agents must be enabled for the organization.
+     */
+    public function agentTemplate(string $templateId): static
+    {
+        $clone = clone $this;
+        $clone->agentTemplateId = $templateId;
+
+        return $clone;
+    }
+
+    /**
      * A document a market requires, keyed by the compliance field name it satisfies.
      * Create only. Switches `save()` to a `multipart/form-data` request.
      */
@@ -172,6 +186,10 @@ class SenderProfileBuilder
             throw new InvalidArgumentException('attach() is not supported on update(). Sent.dm only accepts documents on create.');
         }
 
+        if ($this->mode === 'update' && $this->agentTemplateId !== null) {
+            throw new InvalidArgumentException('agentTemplate() is not supported on update(). Sent.dm only makes the agent when the profile is created.');
+        }
+
         // Same precedence as Sent::send(): an explicit sandbox(false) call always wins over
         // the global SENT_SANDBOX default, and both normalize to omitted (not `false`) when
         // sandbox is off, so the request body never carries a pointless `sandbox: false`.
@@ -183,6 +201,7 @@ class SenderProfileBuilder
             'notifications' => $this->notifications,
             'channels' => $this->channels,
             'compliance' => $this->compliance,
+            'agentTemplateID' => $this->agentTemplateId,
             'sandbox' => Sandbox::resolve($this->sandbox, $this->sandboxDefault),
         ], fn (mixed $value): bool => $value !== null);
 

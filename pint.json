@@ -1,5 +1,8 @@
 {
     "preset": "laravel",
+    "exclude": [
+        "scratchpad"
+    ],
     "rules": {
         "declare_strict_types": true
     }

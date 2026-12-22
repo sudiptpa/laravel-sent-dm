@@ -53,6 +53,8 @@ class CallParticipants extends Resource
 
     public function update(string $participantId, bool $muted, ?bool $sandbox = null, ?string $idempotencyKey = null): mixed
     {
+        $this->requireId($participantId, 'participant id');
+
         return $this->client->voice->calls->participants->update(
             participantID: $participantId,
             id: $this->callId,
@@ -65,6 +67,8 @@ class CallParticipants extends Resource
 
     public function remove(string $participantId, ?bool $sandbox = null): mixed
     {
+        $this->requireId($participantId, 'participant id');
+
         return $this->client->voice->calls->participants->remove(
             participantID: $participantId,
             id: $this->callId,

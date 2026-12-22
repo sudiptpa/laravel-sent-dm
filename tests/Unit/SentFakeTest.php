@@ -61,6 +61,26 @@ it('assertSentWithTemplate filters past non-matching templates', function () {
     $fake->assertSentWithTemplate('promo');
 });
 
+it('assertSentWithTemplateSlug passes for a matching slug and skips other messages', function () {
+    $fake = Sent::fake();
+
+    Sent::to('+61412345678')->template('otp')->send();
+    Sent::to('+61412345679')->templateSlug('auto_reply_help')->send();
+
+    $fake->assertSentWithTemplateSlug('auto_reply_help');
+    $fake->assertSentWithTemplateSlug('auto_reply_help', fn ($message) => $message->getRecipient() === '+61412345679');
+    expect(fn () => $fake->assertSentWithTemplateSlug('auto_reply_stop'))->toThrow(AssertionFailedError::class);
+});
+
+it('bulk()->templateSlug()->dispatch() is recorded with the slug', function () {
+    Queue::fake();
+    $fake = Sent::fake();
+
+    Sent::bulk(['+61412345678'])->templateSlug('auto_reply_help')->dispatch();
+
+    expect($fake->queued()[0]->getTemplateSlug())->toBe('auto_reply_help');
+});
+
 it('assertSentOnChannel passes for matching channel', function () {
     $fake = Sent::fake();
 

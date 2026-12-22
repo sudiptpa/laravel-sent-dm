@@ -569,10 +569,81 @@ class Channels extends Resource
      */
     public function addTenDlcNumbers(string $campaignId, array $numbers, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfChannelMarket
     {
-        $this->requireId($campaignId, 'campaign id');
+        return $this->addNumbers('US', 'TEN_DLC', $numbers, $this->requireId($campaignId, 'campaign id'), $sandbox, $idempotencyKey);
+    }
 
+    /**
+     * Replaces the numbers one US 10DLC campaign asks for. Numbers already assigned are never released,
+     * so the list has to cover them.
+     *
+     * @param  list<SMSNumberRequestShape>  $numbers
+     */
+    public function replaceTenDlcNumbers(string $campaignId, array $numbers, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfChannelMarket
+    {
+        return $this->replaceNumbers('US', 'TEN_DLC', $numbers, $this->requireId($campaignId, 'campaign id'), $sandbox, $idempotencyKey);
+    }
+
+    /**
+     * Adds numbers to a local number market you hold. Pass your own `$idempotencyKey` to make a retry safe,
+     * a key made here is new for every call.
+     *
+     * @param  list<SMSNumberRequestShape>  $numbers
+     */
+    public function addLocalNumbers(string $country, array $numbers, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfChannelMarket
+    {
+        return $this->addNumbers($this->requireId($country, 'country'), 'LOCAL', $numbers, null, $sandbox, $idempotencyKey);
+    }
+
+    /**
+     * Replaces the numbers a local number market asks for. Numbers already assigned are never released,
+     * so the list has to cover them.
+     *
+     * @param  list<SMSNumberRequestShape>  $numbers
+     */
+    public function replaceLocalNumbers(string $country, array $numbers, ?bool $sandbox = null, ?string $idempotencyKey = null): APIResponseOfChannelMarket
+    {
+        return $this->replaceNumbers($this->requireId($country, 'country'), 'LOCAL', $numbers, null, $sandbox, $idempotencyKey);
+    }
+
+    /** @param  list<SMSNumberRequestShape>  $numbers */
+    private function addNumbers(string $country, string $type, array $numbers, ?string $campaignId, ?bool $sandbox, ?string $idempotencyKey): APIResponseOfChannelMarket
+    {
+        $this->requireNumbers($numbers);
+
+        return $this->client->channels->markets->addNumbers(
+            type: $type,
+            channel: 'sms',
+            country: $country,
+            numbers: $numbers,
+            idempotencyKey: $idempotencyKey ?? (string) Str::uuid(),
+            campaignID: $campaignId,
+            sandbox: $this->resolvedSandbox(['sandbox' => $sandbox]),
+            xProfileID: $this->orgProfileId,
+        );
+    }
+
+    /** @param  list<SMSNumberRequestShape>  $numbers */
+    private function replaceNumbers(string $country, string $type, array $numbers, ?string $campaignId, ?bool $sandbox, ?string $idempotencyKey): APIResponseOfChannelMarket
+    {
+        $this->requireNumbers($numbers);
+
+        return $this->client->channels->markets->replaceNumbers(
+            type: $type,
+            channel: 'sms',
+            country: $country,
+            numbers: $numbers,
+            campaignID: $campaignId,
+            sandbox: $this->resolvedSandbox(['sandbox' => $sandbox]),
+            idempotencyKey: $idempotencyKey,
+            xProfileID: $this->orgProfileId,
+        );
+    }
+
+    /** @param  list<SMSNumberRequestShape>  $numbers */
+    private function requireNumbers(array $numbers): void
+    {
         if ($numbers === []) {
-            throw new InvalidArgumentException('Name at least one number to add.');
+            throw new InvalidArgumentException('Name at least one number.');
         }
 
         foreach ($numbers as $number) {
@@ -580,17 +651,6 @@ class Channels extends Resource
                 throw new InvalidArgumentException('quantity must be at least 1.');
             }
         }
-
-        return $this->client->channels->markets->addNumbers(
-            type: 'TEN_DLC',
-            channel: 'sms',
-            country: 'US',
-            numbers: $numbers,
-            idempotencyKey: $idempotencyKey ?? (string) Str::uuid(),
-            campaignID: $campaignId,
-            sandbox: $this->resolvedSandbox(['sandbox' => $sandbox]),
-            xProfileID: $this->orgProfileId,
-        );
     }
 
     private function isBlank(mixed $value): bool
