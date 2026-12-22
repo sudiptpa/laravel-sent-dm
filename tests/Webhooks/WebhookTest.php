@@ -584,3 +584,43 @@ it('delivers each recording of one call separately', function () {
 
     Event::assertDispatchedTimes(CallRecordingReady::class, 2);
 });
+
+it('answers a valid delivery without loading the session store', function () {
+    Event::fake();
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)
+        ->assertStatus(200)->assertJson(['message' => 'OK']);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
+
+it('answers a repeated delivery without loading the session store', function () {
+    Event::fake();
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)->assertStatus(200);
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)
+        ->assertStatus(200)->assertJson(['message' => 'OK']);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
+
+it('rejects a bad signature without loading the session store', function () {
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+    $headers['x-webhook-signature'] = 'v1,'.base64_encode('wrong');
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)
+        ->assertStatus(401)->assertJson(['message' => 'Invalid signature.']);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
+
+it('reports a missing secret without loading the session store', function () {
+    config()->set('sent.webhook.secret', null);
+    [$raw, $headers] = signedWebhook(msgPayload('message.delivered'));
+
+    test()->call('POST', '/sent/webhook', [], [], [], serverVars($headers), $raw)->assertStatus(500);
+
+    expect(app()->resolved('session.store'))->toBeFalse();
+});
