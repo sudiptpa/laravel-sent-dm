@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sujip\SentDm\Listeners;
 
-use SentDm\Messages\MessageSendResponse;
 use DateTimeImmutable;
 use DateTimeInterface;
+use SentDm\Messages\MessageSendResponse;
 use Sujip\SentDm\Enums\SentLogStatus;
 use Sujip\SentDm\Events\MessageSent;
 use Sujip\SentDm\Models\SentLog;
