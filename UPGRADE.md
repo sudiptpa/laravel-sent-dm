@@ -11,6 +11,9 @@
 5. A scheduled send response starts with `QUEUED`; read the message later for `SCHEDULED`.
 6. Run your tests.
 
+If message logging is enabled, publish and run the new migration. It adds nullable
+`agent_id` and `scheduled_at` columns to `sent_logs`.
+
 ## Upgrading from 3.0
 
 `sentdm/sent-dm-php` moves from 0.49 to 0.51. Arguments you pass in stay the same, except for the

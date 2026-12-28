@@ -21,6 +21,8 @@ class SentLog extends Model
         'template_name',
         'message_id',
         'idempotency_key',
+        'agent_id',
+        'scheduled_at',
         'status',
         'loggable_type',
         'loggable_id',
@@ -31,6 +33,7 @@ class SentLog extends Model
     {
         return [
             'status' => SentLogStatus::class,
+            'scheduled_at' => 'datetime',
         ];
     }
 

@@ -44,6 +44,8 @@ it('creates a SentLog record from job context', function () {
         ->channel('sms')
         ->idempotencyKey('idem-1');
 
+    $message = $message->agentId('agent-001')->scheduledAt('2026-12-28T10:00:00+00:00');
+
     $event = new MessageSent(
         message: $message,
         response: makeSendResponse('msg-001'),
@@ -60,6 +62,8 @@ it('creates a SentLog record from job context', function () {
         ->and($log->template_name)->toBe('otp')
         ->and($log->message_id)->toBe('msg-001')
         ->and($log->idempotency_key)->toBe('idem-1')
+        ->and($log->agent_id)->toBe('agent-001')
+        ->and($log->scheduled_at->toIso8601String())->toBe('2026-12-28T10:00:00+00:00')
         ->and($log->status)->toBe(SentLogStatus::Queued);
 });
 

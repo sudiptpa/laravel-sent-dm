@@ -331,6 +331,14 @@ it('dispatch() strips manager so queued message can be safely serialized', funct
     expect($restored)->toBeInstanceOf(SentMessage::class);
 });
 
+it('asserts sent messages by agent', function () {
+    $fake = Sent::fake();
+
+    Sent::to('+61412345678')->agentId('agent-001')->send();
+
+    $fake->assertSentWithAgent('agent-001');
+});
+
 it('__call throws BadMethodCallException for undefined API methods', function () {
     expect(fn () => Sent::fake()->account())
         ->toThrow(BadMethodCallException::class, 'calls(), templates(), webhooks(), numbers()');

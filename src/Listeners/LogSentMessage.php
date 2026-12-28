@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Sujip\SentDm\Listeners;
 
 use SentDm\Messages\MessageSendResponse;
+use DateTimeImmutable;
+use DateTimeInterface;
 use Sujip\SentDm\Enums\SentLogStatus;
 use Sujip\SentDm\Events\MessageSent;
 use Sujip\SentDm\Models\SentLog;
@@ -22,6 +24,8 @@ class LogSentMessage
             'connection' => $event->connectionName ?? 'default',
             'template_name' => $event->message->getTemplateName() ?? $event->message->getTemplateSlug(),
             'idempotency_key' => $event->message->getIdempotencyKey(),
+            'agent_id' => $event->message->getAgentId(),
+            'scheduled_at' => $this->scheduledAt($event),
             'loggable_type' => $event->message->getLoggableType(),
             'loggable_id' => $event->message->getLoggableId(),
         ];
@@ -69,6 +73,21 @@ class LogSentMessage
                 $log->update($attributes);
             }
         }
+    }
+
+    private function scheduledAt(MessageSent $event): ?DateTimeInterface
+    {
+        $scheduledAt = $event->response instanceof MessageSendResponse
+            ? $event->response->data?->scheduledAt
+            : null;
+
+        if ($scheduledAt instanceof DateTimeInterface) {
+            return $scheduledAt;
+        }
+
+        $requested = $event->message?->getScheduledAt();
+
+        return $requested !== null ? new DateTimeImmutable($requested) : null;
     }
 
     /** @return list<object{to?: ?string, channel?: ?string, messageID?: ?string}> */
