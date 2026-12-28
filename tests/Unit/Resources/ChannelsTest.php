@@ -27,7 +27,7 @@ it('channels()->get() returns channel state', function () {
         'customer_id' => 'cust-1',
         'sms' => [[
             'country' => 'US', 'number_type' => 'TEN_DLC', 'sender_value' => null,
-            'numbers' => [['sender_value' => '+12125550123', 'area_code' => '212', 'status' => 'ACTIVE']],
+            'numbers' => [['sender_value' => '+12125550123', 'sender_id' => 'sender-sms-1', 'area_code' => '212', 'status' => 'ACTIVE']],
             'status' => 'ACTIVE', 'reason_code' => 'CHANNEL_001', 'reason' => 'Waiting on compliance',
             'note' => 'Ready to send',
             'compliance' => ['brand' => ['legal_name' => 'Acme']],
@@ -59,6 +59,7 @@ it('channels()->get() returns channel state', function () {
         ->and($state->sms[0]->country)->toBe('US')
         ->and($state->sms[0]->numberType)->toBe('TEN_DLC')
         ->and($state->sms[0]->numbers[0]->senderValue)->toBe('+12125550123')
+        ->and($state->sms[0]->numbers[0]->senderID)->toBe('sender-sms-1')
         ->and($state->sms[0]->numbers[0]->areaCode)->toBe('212')
         ->and($state->sms[0]->numbers[0]->status)->toBe('ACTIVE')
         ->and($state->sms[0]->status)->toBe('ACTIVE')
@@ -86,7 +87,7 @@ it('channels()->get() returns channel state', function () {
 it('channels()->smsMarkets() lists SMS markets', function () {
     $result = sentApiList([[
         'country' => 'US', 'number_type' => 'TEN_DLC', 'sender_value' => null,
-        'numbers' => [['sender_value' => '+12125550123', 'area_code' => '212', 'status' => 'ACTIVE']],
+        'numbers' => [['sender_value' => '+12125550123', 'sender_id' => 'sender-market-1', 'area_code' => '212', 'status' => 'ACTIVE']],
         'status' => 'ACTIVE', 'reason_code' => 'CHANNEL_001', 'reason' => 'Waiting on compliance',
         'note' => 'Ready to send',
         'compliance' => ['brand' => ['legal_name' => 'Acme']],
@@ -95,6 +96,7 @@ it('channels()->smsMarkets() lists SMS markets', function () {
     expect($result->data[0]->country)->toBe('US')
         ->and($result->data[0]->numberType)->toBe('TEN_DLC')
         ->and($result->data[0]->numbers[0]->senderValue)->toBe('+12125550123')
+        ->and($result->data[0]->numbers[0]->senderID)->toBe('sender-market-1')
         ->and($result->data[0]->status)->toBe('ACTIVE')
         ->and($result->data[0]->reasonCode)->toBe('CHANNEL_001')
         ->and($result->data[0]->reason)->toBe('Waiting on compliance')
@@ -168,6 +170,7 @@ it('channels()->voice() returns a Voice resource', function () {
 it('channels()->voice()->create() enables a voice number', function () {
     $result = sentApi([
         'number' => '+12125550100',
+        'sender_id' => 'sender-voice-1',
         'status' => 'ACTIVE',
         'callback_url' => 'https://example.com/voice',
         'default_for_app_calls' => true,
@@ -178,12 +181,14 @@ it('channels()->voice()->create() enables a voice number', function () {
 
     expect($result)->toBeInstanceOf(APIResponseOfVoiceNumberCreated::class)
         ->and($result->data->number)->toBe('+12125550100')
+        ->and($result->data->senderID)->toBe('sender-voice-1')
         ->and($result->data->callbackSecret)->toBe('voice_secret_1');
 });
 
 it('channels()->voice()->retrieve() reads a voice number', function () {
     $result = sentApi([
         'number' => '+12125550100',
+        'sender_id' => 'sender-voice-2',
         'status' => 'ACTIVE',
         'callback_url' => 'https://example.com/voice',
         'default_for_app_calls' => true,
@@ -193,6 +198,7 @@ it('channels()->voice()->retrieve() reads a voice number', function () {
 
     expect($result)->toBeInstanceOf(APIResponseOfVoiceNumber::class)
         ->and($result->data->number)->toBe('+12125550100')
+        ->and($result->data->senderID)->toBe('sender-voice-2')
         ->and($result->data->callbackURL)->toBe('https://example.com/voice');
 });
 
@@ -245,12 +251,14 @@ it('channels()->voice()->update(unbindAgent: true) sends a literal null agent_id
 it('channels()->voice()->list() lists voice numbers', function () {
     $result = sentApiList([[
         'number' => '+12125550100',
+        'sender_id' => 'sender-voice-3',
         'status' => 'ACTIVE',
         'default_for_app_calls' => true,
     ]])->channels()->voice()->list();
 
     expect($result)->toBeInstanceOf(APIResponseOfListOfVoiceNumber::class)
         ->and($result->data[0]->number)->toBe('+12125550100')
+        ->and($result->data[0]->senderID)->toBe('sender-voice-3')
         ->and($result->data[0]->defaultForAppCalls)->toBeTrue();
 });
 

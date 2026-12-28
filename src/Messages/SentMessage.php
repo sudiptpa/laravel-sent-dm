@@ -41,6 +41,8 @@ final class SentMessage
 
     private ?string $scheduledAt = null;
 
+    private ?string $agentId = null;
+
     private ?string $subject = null;
 
     private ?string $profileId = null;
@@ -171,6 +173,14 @@ final class SentMessage
     {
         $clone = clone $this;
         $clone->scheduledAt = $scheduledAt instanceof DateTimeInterface ? $scheduledAt->format(DateTimeInterface::ATOM) : $scheduledAt;
+
+        return $clone;
+    }
+
+    public function agentId(string $agentId): static
+    {
+        $clone = clone $this;
+        $clone->agentId = $agentId;
 
         return $clone;
     }
@@ -306,6 +316,11 @@ final class SentMessage
         return $this->scheduledAt;
     }
 
+    public function getAgentId(): ?string
+    {
+        return $this->agentId;
+    }
+
     public function getSubject(): ?string
     {
         return $this->subject;
@@ -338,6 +353,7 @@ final class SentMessage
      *     templateData: array<string, string>,
      *     mediaUrls: list<string>,
      *     scheduledAt: string|null,
+     *     agentId: string|null,
      *     subject: string|null,
      *     profileId: string|null,
      *     tenant: string|null,
@@ -360,6 +376,7 @@ final class SentMessage
             'templateData' => $this->templateData,
             'mediaUrls' => $this->mediaUrls,
             'scheduledAt' => $this->scheduledAt,
+            'agentId' => $this->agentId,
             'subject' => $this->subject,
             'profileId' => $this->profileId,
             'tenant' => $this->tenant,
@@ -383,6 +400,7 @@ final class SentMessage
      *     templateData: array<string, string>,
      *     mediaUrls?: list<string>,
      *     scheduledAt?: string|null,
+     *     agentId?: string|null,
      *     subject?: string|null,
      *     profileId: string|null,
      *     tenant?: string|null,
@@ -406,6 +424,7 @@ final class SentMessage
         $this->templateData = $data['templateData'];
         $this->mediaUrls = $data['mediaUrls'] ?? [];
         $this->scheduledAt = $data['scheduledAt'] ?? null;
+        $this->agentId = $data['agentId'] ?? null;
         $this->subject = $data['subject'] ?? null;
         $this->profileId = $data['profileId'];
         $this->tenant = $data['tenant'] ?? null;

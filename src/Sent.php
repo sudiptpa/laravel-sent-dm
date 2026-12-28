@@ -104,6 +104,7 @@ class Sent implements SentDriverInterface
             channel: $channels !== [] ? $channels : null,
             channels: $message->getChannelOptions() !== [] ? $message->getChannelOptions() : null,
             idempotencyKey: $message->getIdempotencyKey(),
+            agentID: $message->getAgentId(),
             mediaURLs: $message->getMediaUrls() !== [] ? $message->getMediaUrls() : null,
             sandbox: Sandbox::resolve($message->getSandbox(), $this->sandbox),
             scheduledAt: $message->getScheduledAt() !== null ? new DateTimeImmutable($message->getScheduledAt()) : null,

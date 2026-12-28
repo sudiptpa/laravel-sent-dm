@@ -12,6 +12,9 @@ Sent::channels()->profile('child-profile-id')->addWhatsapp([...]);
 
 This sends the `x-profile-id` header Sent.dm uses to scope a call to one child profile. `SenderProfiles` ignores it, because that is where an organization manages its own profiles and the API rejects the header on that route. Child-profile scoping requires an organization API key.
 
+An organization can select one of its profiles. The organization's own UUID leaves scope
+unchanged, and a profile API key cannot select another account.
+
 `profile()` is chainable and returns a new instance, so it composes with pagination and search the same way `page()` and `search()` do:
 
 ```php

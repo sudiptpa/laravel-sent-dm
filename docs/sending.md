@@ -96,7 +96,20 @@ Sent::to('+61412345678')
 
 `scheduledAt()` accepts a `DateTimeInterface` or an ISO-8601 string with an explicit UTC
 offset. It must be at least one minute and at most 30 days ahead. The message reports
-`SCHEDULED` until it's released for delivery.
+`QUEUED` first, then `SCHEDULED` once it is held for release.
+
+## Sent agent handoff
+
+Pass a Sent Agent UUID to hand the conversation to that agent after the message is accepted:
+
+```php
+Sent::to('+61412345678')
+    ->message('Your table is ready.')
+    ->agentId('00000000-0000-4000-8000-000000000001')
+    ->send();
+```
+
+The agent must belong to the account. For scheduled messages, handoff happens after release.
 
 ## Idempotency
 
@@ -123,9 +136,10 @@ Sent::contacts()->create()
     ->save();
 ```
 
-Keys are 1-255 alphanumeric characters, hyphens, or underscores. Don't reuse a key for
+Keys should be 1-255 letters, digits, hyphens, or underscores. Don't reuse a key for
 a different operation, Sent.dm doesn't compare the request body on replay, it just
-hands back whatever the first call with that key returned.
+hands back whatever the first call with that key returned. Stored successes replay for
+24 hours. If an outcome is unclear, check the resource before retrying.
 
 ## Profile override
 

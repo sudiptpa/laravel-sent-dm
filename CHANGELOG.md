@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `agentId()` on `SentMessage` and bulk messages, passed to the SDK as `agent_id`.
+
+### Changed
+
+- Updated `sentdm/sent-dm-php` from `^0.51` to `^0.52`.
+- Scheduled message responses now expose `scheduledAt` through the SDK model.
+- Number models from the SDK may expose `senderID` when the API returns it.
+
 ## [4.0.0] - 2026-12-22
 
 ### Removed
