@@ -67,6 +67,24 @@ it('creates a SentLog record from job context', function () {
         ->and($log->status)->toBe(SentLogStatus::Queued);
 });
 
+it('prefers the scheduled time returned by the SDK', function () {
+    $data = new Data;
+    $data['recipients'] = [];
+    $data['scheduledAt'] = new DateTimeImmutable('2026-12-28T11:00:00+00:00');
+
+    $response = new MessageSendResponse;
+    $response['data'] = $data;
+
+    (new LogSentMessage)->handle(new MessageSent(
+        message: SentMessage::create()->to('+61412345678')->scheduledAt('2026-12-28T10:00:00+00:00'),
+        response: $response,
+        connectionName: 'default',
+    ));
+
+    expect(SentLog::first()?->scheduled_at->toIso8601String())
+        ->toBe('2026-12-28T11:00:00+00:00');
+});
+
 it('stores loggable type and id when for() is set on the message', function () {
     $model = new class extends Model
     {
