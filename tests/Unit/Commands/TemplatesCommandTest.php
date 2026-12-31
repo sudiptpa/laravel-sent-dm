@@ -59,7 +59,7 @@ it('lists templates in a table', function () {
         ->assertExitCode(0);
 });
 
-it('skips a template entry the SDK could not hydrate into a Template object', function () {
+it('skips a template entry the SDK could not hydrate into a TemplateListItem object', function () {
     $driver = sentDriverWithTemplates([
         'not-an-object',
         ['id' => 'tpl-1', 'name' => 'otp_verify', 'category' => 'UTILITY', 'status' => 'APPROVED', 'channels' => ['sms']],

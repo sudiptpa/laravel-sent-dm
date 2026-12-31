@@ -7,6 +7,7 @@ namespace Sujip\SentDm\Builders;
 use Closure;
 use SentDm\Client;
 use SentDm\Templates\APIResponseTemplate;
+use SentDm\Templates\StlDocument;
 use SentDm\Templates\TemplateDefinition;
 use Sujip\SentDm\Concerns\HasIdempotencyKey;
 use Sujip\SentDm\Concerns\HasSandbox;
@@ -15,6 +16,7 @@ use Sujip\SentDm\Support\Sandbox;
 
 /**
  * @phpstan-import-type TemplateDefinitionShape from TemplateDefinition
+ * @phpstan-import-type StlDocumentShape from StlDocument
  */
 class TemplateBuilder
 {
@@ -26,8 +28,11 @@ class TemplateBuilder
 
     private ?string $language = null;
 
-    /** @var TemplateDefinition|TemplateDefinitionShape|null */
-    private TemplateDefinition|array|null $definition = null;
+    /** @var TemplateDefinition|TemplateDefinitionShape|StlDocument|StlDocumentShape|null */
+    private TemplateDefinition|StlDocument|array|null $definition = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $channelDefinitions = null;
 
     private ?bool $submitForReview = null;
 
@@ -70,12 +75,29 @@ class TemplateBuilder
     }
 
     /**
-     * @param  TemplateDefinition|TemplateDefinitionShape  $definition
+     * An STL document (`StlDocument`, or an array with `body` and `stlVersion`) sends the
+     * template's content as structured text instead of a per-channel definition.
+     *
+     * @param  TemplateDefinition|TemplateDefinitionShape|StlDocument|StlDocumentShape  $definition
      */
-    public function definition(TemplateDefinition|array $definition): static
+    public function definition(TemplateDefinition|StlDocument|array $definition): static
     {
         $clone = clone $this;
         $clone->definition = $definition;
+
+        return $clone;
+    }
+
+    /**
+     * Per-channel STL overrides, keyed by channel name (for example `sms`). Only meaningful
+     * alongside an STL `definition()`; a null value for a channel gives it nothing of its own.
+     *
+     * @param  array<string, mixed>  $channelDefinitions
+     */
+    public function channelDefinitions(array $channelDefinitions): static
+    {
+        $clone = clone $this;
+        $clone->channelDefinitions = $channelDefinitions;
 
         return $clone;
     }
@@ -125,6 +147,7 @@ class TemplateBuilder
             $result = $this->client->templates->update(
                 id: $this->id,
                 category: $this->category,
+                channelDefinitions: $this->channelDefinitions,
                 definition: $this->definition,
                 language: $this->language,
                 name: $this->name,
@@ -141,6 +164,7 @@ class TemplateBuilder
 
         $result = $this->client->templates->create(
             category: $this->category,
+            channelDefinitions: $this->channelDefinitions,
             definition: $this->definition,
             language: $this->language,
             name: $this->name,
