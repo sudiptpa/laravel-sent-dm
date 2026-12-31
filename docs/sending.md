@@ -251,6 +251,20 @@ Sent::bulk($numbers)
     ->dispatch();
 ```
 
+`agentId()`, `sandbox()`, and `for()` work the same way as on a single send and apply to
+every recipient. `idempotencyKey()` also applies to every recipient, but each one gets its
+own key derived from the one you pass, so retrying the whole batch dedupes each recipient's
+send instead of every recipient colliding on the same key:
+
+```php
+Sent::bulk($numbers)
+    ->template('flash-sale')
+    ->agentId('00000000-0000-4000-8000-000000000001')
+    ->idempotencyKey("flash-sale-{$campaign->id}")
+    ->for($campaign)
+    ->dispatch();
+```
+
 A weekly digest is just `Schedule::call()` around a bulk dispatch:
 
 ```php
