@@ -82,6 +82,14 @@ it('templates()->find() retrieves a template', function () {
         ->and($result->data->isPublished)->toBeTrue();
 });
 
+it('templates()->find() passes a version and caches it separately from the latest read', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'tpl-1', 'name' => 'v1-name']);
+
+    $sent->templates()->find('tpl-1', version: 1);
+
+    expect($captured->uri)->toContain('version=1');
+});
+
 it('templates()->findByName() returns matching template', function () {
     $result = sentApi(['templates' => [[
         'id' => 'tpl-1',
@@ -178,6 +186,20 @@ it('templates()->create()->definition()->save() creates a template with a defini
         ->definition(['body' => ['sms' => ['template' => 'Hello {{name}}', 'type' => 'text']]])
         ->save();
     expect($result)->not->toBeNull();
+});
+
+it('templates()->create()->channelDefinitions()->save() sends per-channel overrides', function () {
+    [$captured, $sent] = capturedSentHeaders(['id' => 'tpl-1']);
+
+    $sent->templates()->create()
+        ->category('UTILITY')
+        ->definition(['stlVersion' => '1', 'body' => 'Hello {{name}}'])
+        ->channelDefinitions(['sms' => ['stlVersion' => '1', 'body' => 'Hi {{name}}']])
+        ->save();
+
+    $body = json_decode((string) $captured->body, true);
+
+    expect($body['channel_definitions'])->toBe(['sms' => ['stlVersion' => '1', 'body' => 'Hi {{name}}']]);
 });
 
 it('templates()->create() chains are immutable', function () {

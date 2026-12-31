@@ -2,7 +2,7 @@
 
 ## Upgrading from 4.0
 
-`sentdm/sent-dm-php` moves from 0.51 to 0.52.
+`sentdm/sent-dm-php` moves from 0.51 to 0.53.
 
 1. Run `composer update sudiptpa/laravel-sent-dm`.
 2. Use `agentId($uuid)` on messages when handing a conversation to a Sent Agent.
@@ -13,7 +13,12 @@
    `SentMessage`. If you pass `idempotencyKey()` to a bulk dispatch, each recipient gets its own
    key derived from the one you give, so a retry of the batch dedupes per recipient instead of
    every recipient getting the same key.
-7. Run your tests.
+7. `templates()->get()` now lists each template as a `TemplateListItem`, not a `Template`. If you
+   type-hinted `templates()->findByName()`'s return value, or anything read from
+   `templates()->get()->data->templates`, as `Template`, change it to `TemplateListItem`. A
+   single `templates()->find($id)` still returns a `Template`, which now also carries `versions`
+   and `contentFormat`.
+8. Run your tests.
 
 If message logging is enabled, publish and run the new migration. It adds nullable
 `agent_id` and `scheduled_at` columns to `sent_logs`.

@@ -14,12 +14,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   send without every recipient colliding on the same key.
 - Sent logs now retain `agent_id` and `scheduled_at` when message logging is enabled.
 - `SentFake::assertSentWithAgent()` for agent handoff tests.
+- `templates()->create()`/`update()`'s `definition()` accepts an SDK `StlDocument` as well as a
+  `TemplateDefinition` or array, and a new `channelDefinitions()` sets per-channel STL overrides.
+- `templates()->find()` takes an optional `$version` to read a past version of a template.
 
 ### Changed
 
-- Updated `sentdm/sent-dm-php` from `^0.51` to `^0.52`.
+- Updated `sentdm/sent-dm-php` from `^0.51` to `^0.53`.
 - Scheduled message responses now expose `scheduledAt` through the SDK model.
 - Number models from the SDK may expose `senderID` when the API returns it.
+
+### Fixed
+
+- `templates()->findByName()` and the `sent:templates` command match templates again. SDK 0.53
+  changed what `templates()->get()` returns for each listed template from `Template` to a new
+  `TemplateListItem` type, which left both checking for the wrong class and silently finding
+  nothing. See UPGRADE.md if you type-hinted `findByName()`'s return value as `Template`.
 
 ## [4.0.0] - 2026-12-22
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Sujip\SentDm\Resources;
 
 use SentDm\Templates\APIResponseTemplate;
-use SentDm\Templates\Template;
+use SentDm\Templates\TemplateListItem;
 use SentDm\TemplatesPage;
 use Sujip\SentDm\Builders\TemplateBuilder;
 use Sujip\SentDm\Concerns\Paginatable;
@@ -48,7 +48,7 @@ class Templates extends Resource
     /**
      * List pages are not cached because SDK pagination needs the live client instance.
      *
-     * @return TemplatesPage<Template>
+     * @return TemplatesPage<TemplateListItem>
      */
     public function get(): TemplatesPage
     {
@@ -88,21 +88,23 @@ class Templates extends Resource
         );
     }
 
-    public function find(string $id): APIResponseTemplate
+    public function find(string $id, ?int $version = null): APIResponseTemplate
     {
         $this->requireId($id);
 
+        $cacheKey = $version === null ? "sent.template.{$id}" : "sent.template.{$id}.v{$version}";
+
         return $this->cached(
-            "sent.template.{$id}",
-            fn () => $this->client->templates->retrieve(id: $id, xProfileID: $this->orgProfileId),
+            $cacheKey,
+            fn () => $this->client->templates->retrieve(id: $id, version: $version, xProfileID: $this->orgProfileId),
         );
     }
 
-    public function findByName(string $name): ?Template
+    public function findByName(string $name): ?TemplateListItem
     {
         return $this->cached(
             "sent.template.name.{$this->nameCacheVersion()}.{$name}",
-            function () use ($name): ?Template {
+            function () use ($name): ?TemplateListItem {
                 $response = $this->client->templates->list(
                     page: 1,
                     pageSize: 100,
@@ -111,7 +113,7 @@ class Templates extends Resource
                 );
 
                 foreach ($response->data->templates ?? [] as $template) {
-                    if ($template instanceof Template && $template->name === $name) {
+                    if ($template instanceof TemplateListItem && $template->name === $name) {
                         return $template;
                     }
                 }
