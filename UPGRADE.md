@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## Upgrading to 4.1
+## Upgrading from 4.0
 
 `sentdm/sent-dm-php` moves from 0.51 to 0.52.
 
