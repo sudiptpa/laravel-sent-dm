@@ -50,7 +50,7 @@ while ($page !== null) {
 }
 ```
 
-Needs `sentdm/sent-dm-php` `0.45` or later, which this package's `^0.52` requirement covers. Earlier SDK
+Needs `sentdm/sent-dm-php` `0.45` or later, which this package's `^0.53` requirement covers. Earlier SDK
 versions never hydrated `hasMore`, so `hasNextPage()` always returned `false` and reading any
 of the fields above threw. Fixed upstream, not something this package worked around.
 
@@ -104,6 +104,9 @@ $template->status;          // DRAFT, PENDING, APPROVED, REJECTED
 $template->channels;        // sms, whatsapp, rcs
 $template->autoReplyAction; // OPT_IN, OPT_OUT, HELP, OTHER, or null
 
+// read a past version (cached separately from the current read)
+Sent::templates()->find('template_id', version: 2);
+
 Sent::templates()->findByName('otp-verification');
 
 // create
@@ -111,6 +114,14 @@ Sent::templates()->create()
     ->category('UTILITY')
     ->language('en_US')
     ->definition(['body' => [...]]) // body may define sms, whatsapp, multiChannel, or rcs copy
+    ->save();
+
+// create with an STL document instead of a per-channel definition, plus
+// per-channel overrides keyed by channel name
+Sent::templates()->create()
+    ->category('UTILITY')
+    ->definition(['stlVersion' => '1', 'body' => 'Hello {{name}}'])
+    ->channelDefinitions(['sms' => ['stlVersion' => '1', 'body' => 'Hi {{name}}']])
     ->save();
 
 // create with a name (optional, up to 255 characters; one is generated when left out)
