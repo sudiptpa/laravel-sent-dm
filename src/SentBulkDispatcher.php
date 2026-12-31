@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sujip\SentDm;
 
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Sujip\SentDm\Contracts\SentDriverInterface;
 use Sujip\SentDm\Messages\SentMessage;
@@ -112,6 +113,43 @@ class SentBulkDispatcher
     {
         $clone = clone $this;
         $clone->template = $this->template->tenant($tenant);
+
+        return $clone;
+    }
+
+    public function agentId(string $agentId): static
+    {
+        $clone = clone $this;
+        $clone->template = $this->template->agentId($agentId);
+
+        return $clone;
+    }
+
+    /**
+     * 1-255 alphanumeric characters, hyphens, or underscores. Each recipient's send still
+     * gets its own key derived from this one, so a retry of the whole batch dedupes per
+     * recipient instead of every recipient colliding on the same key.
+     */
+    public function idempotencyKey(string $key): static
+    {
+        $clone = clone $this;
+        $clone->template = $this->template->idempotencyKey($key);
+
+        return $clone;
+    }
+
+    public function sandbox(bool $sandbox = true): static
+    {
+        $clone = clone $this;
+        $clone->template = $this->template->sandbox($sandbox);
+
+        return $clone;
+    }
+
+    public function for(Model $model): static
+    {
+        $clone = clone $this;
+        $clone->template = $this->template->for($model);
 
         return $clone;
     }

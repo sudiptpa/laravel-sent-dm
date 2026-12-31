@@ -37,14 +37,26 @@ class SendBulkMessages implements ShouldQueue
 
     public function handle(Dispatcher $bus): void
     {
+        $key = $this->template->getIdempotencyKey();
+
         $jobs = array_map(
-            fn (string $recipient) => new SendSentMessage($this->template->to($recipient), $this->sentConnection),
+            fn (string $recipient) => new SendSentMessage($this->messageFor($recipient, $key), $this->sentConnection),
             $this->recipients,
         );
 
         $bus->batch($jobs)
             ->allowFailures()
             ->dispatch();
+    }
+
+    private function messageFor(string $recipient, ?string $key): SentMessage
+    {
+        $message = $this->template->to($recipient);
+
+        // A single idempotency key shared across every recipient would make the API
+        // return recipient one's cached response to everyone else. Deriving a
+        // per-recipient key keeps a retry of the whole batch idempotent per recipient.
+        return $key === null ? $message : $message->idempotencyKey(hash('sha256', $key.'|'.$recipient));
     }
 
     public function failed(\Throwable $exception): void

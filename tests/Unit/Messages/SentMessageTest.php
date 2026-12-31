@@ -44,10 +44,12 @@ it('chains mediaUrls, scheduledAt, and subject fluently', function () {
         ->to('+61412345678')
         ->mediaUrls(['https://example.com/a.jpg', 'https://example.com/b.jpg'])
         ->scheduledAt('2026-10-01T09:00:00+02:00')
+        ->agentId('agent-123')
         ->subject('Your order shipped');
 
     expect($message->getMediaUrls())->toBe(['https://example.com/a.jpg', 'https://example.com/b.jpg'])
         ->and($message->getScheduledAt())->toBe('2026-10-01T09:00:00+02:00')
+        ->and($message->getAgentId())->toBe('agent-123')
         ->and($message->getSubject())->toBe('Your order shipped');
 });
 

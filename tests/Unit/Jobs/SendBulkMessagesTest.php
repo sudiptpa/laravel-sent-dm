@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Bus\Dispatcher;
 use Illuminate\Bus\PendingBatch;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use SentDm\Client;
@@ -167,6 +168,152 @@ it('fans out mediaUrls, scheduledAt, subject, tenant, and channel options onto e
 it('SentBulkDispatcher dispatch() throws when recipients empty', function () {
     bulkDispatcher([])->dispatch();
 })->throws(InvalidArgumentException::class);
+
+it('SentBulkDispatcher agentId() is immutable', function () {
+    $base = bulkDispatcher(['+61412345678']);
+    $with = $base->agentId('agent-123');
+
+    expect($with)->not->toBe($base);
+});
+
+it('SentBulkDispatcher idempotencyKey() is immutable', function () {
+    $base = bulkDispatcher(['+61412345678']);
+    $with = $base->idempotencyKey('campaign-42');
+
+    expect($with)->not->toBe($base);
+});
+
+it('SentBulkDispatcher sandbox() is immutable', function () {
+    $base = bulkDispatcher(['+61412345678']);
+    $with = $base->sandbox();
+
+    expect($with)->not->toBe($base);
+});
+
+it('SentBulkDispatcher for() is immutable', function () {
+    $model = new class extends Model
+    {
+        public function getMorphClass(): string
+        {
+            return 'App\\Models\\Campaign';
+        }
+
+        public function getKey(): mixed
+        {
+            return 42;
+        }
+    };
+
+    $base = bulkDispatcher(['+61412345678']);
+    $with = $base->for($model);
+
+    expect($with)->not->toBe($base);
+});
+
+it('fans out agentId, sandbox, and loggable binding onto every recipient job', function () {
+    $recipients = ['+61412345678', '+61412345679'];
+    $captured = [];
+
+    $model = new class extends Model
+    {
+        public function getMorphClass(): string
+        {
+            return 'App\\Models\\Campaign';
+        }
+
+        public function getKey(): mixed
+        {
+            return 42;
+        }
+    };
+
+    $pendingBatch = Mockery::mock(PendingBatch::class);
+    $pendingBatch->shouldReceive('allowFailures')->once()->andReturnSelf();
+    $pendingBatch->shouldReceive('dispatch')->once()->andReturnNull();
+
+    $bus = Mockery::mock(Dispatcher::class);
+    $bus->shouldReceive('batch')
+        ->once()
+        ->withArgs(function (array $jobs) use (&$captured) {
+            $captured = $jobs;
+
+            return true;
+        })
+        ->andReturn($pendingBatch);
+
+    $template = SentMessage::create()
+        ->message('Hello')
+        ->agentId('agent-123')
+        ->sandbox()
+        ->for($model);
+
+    (new SendBulkMessages($recipients, $template))->handle($bus);
+
+    $message = (fn () => $this->message)->call($captured[0]);
+
+    expect($message->getAgentId())->toBe('agent-123')
+        ->and($message->getSandbox())->toBeTrue()
+        ->and($message->getLoggableType())->toBe('App\\Models\\Campaign')
+        ->and($message->getLoggableId())->toBe('42');
+});
+
+it('derives a distinct idempotency key per recipient from the same base key', function () {
+    $recipients = ['+61412345678', '+61412345679'];
+    $captured = [];
+
+    $pendingBatch = Mockery::mock(PendingBatch::class);
+    $pendingBatch->shouldReceive('allowFailures')->once()->andReturnSelf();
+    $pendingBatch->shouldReceive('dispatch')->once()->andReturnNull();
+
+    $bus = Mockery::mock(Dispatcher::class);
+    $bus->shouldReceive('batch')
+        ->once()
+        ->withArgs(function (array $jobs) use (&$captured) {
+            $captured = $jobs;
+
+            return true;
+        })
+        ->andReturn($pendingBatch);
+
+    $template = SentMessage::create()
+        ->message('Hello')
+        ->idempotencyKey('campaign-42');
+
+    (new SendBulkMessages($recipients, $template))->handle($bus);
+
+    $keys = array_map(fn ($job) => (fn () => $this->message)->call($job)->getIdempotencyKey(), $captured);
+
+    expect($keys[0])->not->toBeNull()
+        ->and($keys[1])->not->toBeNull()
+        ->and($keys[0])->not->toBe($keys[1]);
+});
+
+it('leaves the idempotency key null when the template never sets one', function () {
+    $recipients = ['+61412345678'];
+    $captured = [];
+
+    $pendingBatch = Mockery::mock(PendingBatch::class);
+    $pendingBatch->shouldReceive('allowFailures')->once()->andReturnSelf();
+    $pendingBatch->shouldReceive('dispatch')->once()->andReturnNull();
+
+    $bus = Mockery::mock(Dispatcher::class);
+    $bus->shouldReceive('batch')
+        ->once()
+        ->withArgs(function (array $jobs) use (&$captured) {
+            $captured = $jobs;
+
+            return true;
+        })
+        ->andReturn($pendingBatch);
+
+    $template = SentMessage::create()->message('Hello');
+
+    (new SendBulkMessages($recipients, $template))->handle($bus);
+
+    $message = (fn () => $this->message)->call($captured[0]);
+
+    expect($message->getIdempotencyKey())->toBeNull();
+});
 
 it('failed() dispatches MessageFailed event', function () {
     Event::fake();

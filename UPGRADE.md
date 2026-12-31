@@ -1,5 +1,23 @@
 # Upgrade Guide
 
+## Upgrading from 4.0
+
+`sentdm/sent-dm-php` moves from 0.51 to 0.52.
+
+1. Run `composer update sudiptpa/laravel-sent-dm`.
+2. Use `agentId($uuid)` on messages when handing a conversation to a Sent Agent.
+3. Read `scheduledAt` from SDK message responses when the API returns a scheduled message.
+4. Read `senderID` from SDK number models when the API returns a sender assignment.
+5. A scheduled send response starts with `QUEUED`; read the message later for `SCHEDULED`.
+6. `Sent::bulk()` now has `agentId()`, `idempotencyKey()`, `sandbox()`, and `for()`, matching
+   `SentMessage`. If you pass `idempotencyKey()` to a bulk dispatch, each recipient gets its own
+   key derived from the one you give, so a retry of the batch dedupes per recipient instead of
+   every recipient getting the same key.
+7. Run your tests.
+
+If message logging is enabled, publish and run the new migration. It adds nullable
+`agent_id` and `scheduled_at` columns to `sent_logs`.
+
 ## Upgrading from 3.0
 
 `sentdm/sent-dm-php` moves from 0.49 to 0.51. Arguments you pass in stay the same, except for the

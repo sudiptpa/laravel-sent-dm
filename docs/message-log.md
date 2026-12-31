@@ -17,6 +17,9 @@ php artisan migrate
 SENT_LOGGING_ENABLED=true
 ```
 
+`SentLog` also records `agent_id` and `scheduled_at` when the originating send set them, so a
+message handed off to a Sent Agent or sent with `scheduledAt()` keeps that in its log row.
+
 ## Associate messages with a model
 
 Use `->for($model)` on any message to bind the log entry to an Eloquent model:

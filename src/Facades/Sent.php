@@ -67,6 +67,7 @@ use Sujip\SentDm\SentManager;
  * @method static void assertQueuedUsingProfile(string $profileId, ?callable $callback = null)
  * @method static void assertSentWithSandbox(bool $sandbox = true, ?callable $callback = null)
  * @method static void assertSentWithIdempotencyKey(string $key, ?callable $callback = null)
+ * @method static void assertSentWithAgent(string $agentId, ?callable $callback = null)
  * @method static void assertSentCount(int $count)
  * @method static void assertNothingSent()
  * @method static void assertQueued(callable $callback)

@@ -14,6 +14,8 @@ it('can be created with fillable attributes', function () {
         'template_name' => 'otp',
         'message_id' => 'msg-001',
         'idempotency_key' => 'key-001',
+        'agent_id' => 'agent-001',
+        'scheduled_at' => '2026-12-28 10:00:00',
         'status' => SentLogStatus::Queued,
     ]);
 
@@ -23,6 +25,8 @@ it('can be created with fillable attributes', function () {
         ->and($log->template_name)->toBe('otp')
         ->and($log->message_id)->toBe('msg-001')
         ->and($log->idempotency_key)->toBe('key-001')
+        ->and($log->agent_id)->toBe('agent-001')
+        ->and($log->scheduled_at->toIso8601String())->toBe('2026-12-28T10:00:00+00:00')
         ->and($log->status)->toBe(SentLogStatus::Queued);
 });
 

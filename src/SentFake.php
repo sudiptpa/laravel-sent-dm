@@ -212,6 +212,20 @@ class SentFake implements SentDriverInterface
         });
     }
 
+    /**
+     * @param  (callable(SentMessage): bool)|null  $callback
+     */
+    public function assertSentWithAgent(string $agentId, ?callable $callback = null): void
+    {
+        $this->assertSent(static function (SentMessage $message) use ($agentId, $callback): bool {
+            if ($message->getAgentId() !== $agentId) {
+                return false;
+            }
+
+            return $callback === null || $callback($message);
+        });
+    }
+
     public function assertSentCount(int $count): void
     {
         Assert::assertCount($count, $this->sent, "Expected {$count} sent message(s), got ".count($this->sent).'.');

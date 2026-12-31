@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `agentId()` on `SentMessage` and bulk messages, passed to the SDK as `agent_id`.
+- `idempotencyKey()`, `sandbox()`, and `for()` on `SentBulkDispatcher`, matching `SentMessage`. A
+  bulk idempotency key is derived per recipient, so retrying the batch dedupes each recipient's
+  send without every recipient colliding on the same key.
+- Sent logs now retain `agent_id` and `scheduled_at` when message logging is enabled.
+- `SentFake::assertSentWithAgent()` for agent handoff tests.
+
+### Changed
+
+- Updated `sentdm/sent-dm-php` from `^0.51` to `^0.52`.
+- Scheduled message responses now expose `scheduledAt` through the SDK model.
+- Number models from the SDK may expose `senderID` when the API returns it.
+
 ## [4.0.0] - 2026-12-22
 
 ### Removed

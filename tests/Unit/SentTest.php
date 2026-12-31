@@ -30,10 +30,12 @@ function sentWithFakeHttp(): Sent
  *
  * @return array{0: Sent, 1: object{lastRequest: ?RequestInterface}}
  */
-function sentWithFakeHttpTransporter(?string $defaultChannel = null): array
+function sentWithFakeHttpTransporter(?string $defaultChannel = null, bool $scheduled = false): array
 {
-    $transporter = new class implements ClientInterface
+    $transporter = new class($scheduled) implements ClientInterface
     {
+        public function __construct(private readonly bool $scheduled) {}
+
         public ?RequestInterface $lastRequest = null;
 
         public function sendRequest(RequestInterface $request): ResponseInterface
@@ -45,8 +47,9 @@ function sentWithFakeHttpTransporter(?string $defaultChannel = null): array
                 ['Content-Type' => 'application/json'],
                 json_encode([
                     'success' => true,
-                    'data' => [
+                    'data' => array_filter([
                         'status' => 'QUEUED',
+                        'scheduled_at' => $this->scheduled ? '2026-10-01T09:00:00+00:00' : null,
                         'template_id' => 'tpl-1',
                         'template_name' => 'order_confirmation',
                         'recipients' => [[
@@ -55,7 +58,7 @@ function sentWithFakeHttpTransporter(?string $defaultChannel = null): array
                             'channel' => 'sms',
                             'body' => 'Your order has been confirmed.',
                         ]],
-                    ],
+                    ], static fn (mixed $value): bool => $value !== null),
                     'meta' => ['request_id' => 'test', 'timestamp' => '2025-01-01T00:00:00Z', 'version' => 'v3'],
                 ]) ?: '',
             );
@@ -115,6 +118,15 @@ it('send() calls SDK and returns a response', function () {
         ->and($result->data->recipients[0]->body)->toBe('Your order has been confirmed.');
 });
 
+it('send() hydrates scheduled_at from the SDK response', function () {
+    [$sent] = sentWithFakeHttpTransporter(scheduled: true);
+
+    $result = $sent->send(SentMessage::create()->to('+61412345678')->message('Hello'));
+
+    expect($result->data->scheduledAt)->toBeInstanceOf(DateTimeInterface::class)
+        ->and($result->data->scheduledAt->format(DateTimeInterface::ATOM))->toBe('2026-10-01T09:00:00+00:00');
+});
+
 it('send() sends only the template slug, with its parameters', function () {
     [$sent, $transporter] = sentWithFakeHttpTransporter();
 
@@ -124,6 +136,16 @@ it('send() sends only the template slug, with its parameters', function () {
 
     expect($body['template'])->toBe(['slug' => 'auto_reply_help', 'parameters' => ['code' => '1234']])
         ->and($body)->not->toHaveKey('text');
+});
+
+it('send() passes the agent id to the SDK', function () {
+    [$sent, $transporter] = sentWithFakeHttpTransporter();
+
+    $sent->send(SentMessage::create()->to('+61412345678')->message('Hello')->agentId('agent-123'));
+
+    $body = json_decode((string) $transporter->lastRequest->getBody(), true);
+
+    expect($body['agent_id'])->toBe('agent-123');
 });
 
 it('SentBulkDispatcher templateSlug() is immutable', function () {

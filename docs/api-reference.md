@@ -3,6 +3,7 @@
 - [Pagination](#pagination)
 - [Contacts](#contacts)
 - [Templates](#templates)
+- [Webhooks](#webhooks)
 - [Profiles](#profiles)
 - [Sender profiles](#sender-profiles)
 - [Channels](#channels)
@@ -10,6 +11,7 @@
 - [Users](#users)
 - [Messages](#messages)
 - [Conversations](#conversations)
+- [Calls](#calls)
 - [Account](#account)
 - [Artisan commands](#artisan-commands)
 
@@ -48,7 +50,7 @@ while ($page !== null) {
 }
 ```
 
-Needs `sentdm/sent-dm-php` `0.45` or later, which this package's `^0.51` requirement covers. Earlier SDK
+Needs `sentdm/sent-dm-php` `0.45` or later, which this package's `^0.52` requirement covers. Earlier SDK
 versions never hydrated `hasMore`, so `hasNextPage()` always returned `false` and reading any
 of the fields above threw. Fixed upstream, not something this package worked around.
 
@@ -357,6 +359,7 @@ Sent::channels()->replaceTenDlcNumbers('campaign_id', [['areaCode' => '415', 'qu
 Sent::channels()->addLocalNumbers('US', [['areaCode' => '415']]);
 Sent::channels()->replaceLocalNumbers('US', [['areaCode' => '415', 'quantity' => 2]]);
 // Pass your own idempotency key as the last argument so a retry cannot file a second campaign or buy more numbers.
+// Each add or replace request can ask for at most 49 numbers in total.
 
 // WhatsApp: connect one of your organization's shared WhatsApp accounts to a sender profile
 $channel = Sent::channels()->profile('sender_profile_id')->addWhatsapp(['waba_id' => 'waba_123', 'phone_number_id' => 'phone_123']);
@@ -550,7 +553,7 @@ $status->data->status; // 'QUEUED', 'SENT', 'DELIVERED', 'FAILED', etc.
 
 // get activity log (all events for the message)
 $activities = Sent::messages()->activities('msg_abc123');
-$activities->data->activities[0]->status;      // 'QUEUED', 'SCHEDULED', 'DELIVERED', etc.
+$activities->data->activities[0]->status;      // 'QUEUED', 'SCHEDULED', 'CANCELLED', 'FILTERED', 'BLOCKED', etc.
 $activities->data->activities[0]->scheduledAt; // set only on a SCHEDULED activity
 
 // resend a message by ID
@@ -571,6 +574,8 @@ cancellation fires the `message.cancelled` webhook once, which the package dispa
 `resend()` returns the same response shape as a new send. A resend is a new message: its id is in `$resent->data->recipients[0]->messageID`, with its own status, attempts and charge, and the message you resent is left as it was. In live mode it is billed, so use `sandbox: true` when testing it.
 
 `activities()` returns the official SDK response, which includes `scheduledAt`, `reasonCode`, and `reason`.
+Activity price fields are message totals repeated on each activity. The API returns the newest
+entry for each status, including `SCHEDULED`, `CANCELLED`, `FILTERED`, and `BLOCKED`.
 
 Message IDs are returned in the `MessageSent` event and stored in `sent_logs.message_id` when logging is enabled.
 
