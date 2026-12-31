@@ -52,6 +52,7 @@ Sent::assertSentUsingProfile('profile_1');
 Sent::assertQueuedUsingProfile('profile_1');
 Sent::assertSentWithSandbox();
 Sent::assertSentWithIdempotencyKey('import-row-42');
+Sent::assertSentWithAgent('00000000-0000-4000-8000-000000000001');
 
 // assert with a custom callback
 Sent::assertSent(function (SentMessage $message) {

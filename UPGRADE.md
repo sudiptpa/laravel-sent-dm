@@ -9,7 +9,11 @@
 3. Read `scheduledAt` from SDK message responses when the API returns a scheduled message.
 4. Read `senderID` from SDK number models when the API returns a sender assignment.
 5. A scheduled send response starts with `QUEUED`; read the message later for `SCHEDULED`.
-6. Run your tests.
+6. `Sent::bulk()` now has `agentId()`, `idempotencyKey()`, `sandbox()`, and `for()`, matching
+   `SentMessage`. If you pass `idempotencyKey()` to a bulk dispatch, each recipient gets its own
+   key derived from the one you give, so a retry of the batch dedupes per recipient instead of
+   every recipient getting the same key.
+7. Run your tests.
 
 If message logging is enabled, publish and run the new migration. It adds nullable
 `agent_id` and `scheduled_at` columns to `sent_logs`.
